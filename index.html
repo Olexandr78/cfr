@@ -30,7 +30,7 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
 </style>
 </head>
 <body>
-<div id="game"></div>
+<div id="game"></div><div id="impactFlash" style="position:fixed;inset:0;background:#ff1b2d;opacity:0;pointer-events:none;z-index:2;transition:opacity .08s"></div>
 <div id="top">
  <div class="panel"><div id="brand">SFR // GRAND PRIX</div><small id="modeLabel">QUICK RACE</small></div>
  <div class="panel" id="stats">
@@ -106,7 +106,7 @@ function init(){
  window.addEventListener('resize',resize);resize();animate();
 }
 function makeCar(color){
- const group=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.28}),carbon=new THREE.MeshStandardMaterial({color:0x111820,metalness:.28,roughness:.48}),rubber=new THREE.MeshStandardMaterial({color:0x090b0e,roughness:.96}),metal=new THREE.MeshStandardMaterial({color:0x9aa5ad,metalness:.82,roughness:.25});
+ const group=new THREE.Group(),paint=new THREE.MeshPhysicalMaterial({color,metalness:.42,roughness:.25,clearcoat:.9,clearcoatRoughness:.18}),carbon=new THREE.MeshStandardMaterial({color:0x111820,metalness:.28,roughness:.48}),rubber=new THREE.MeshStandardMaterial({color:0x090b0e,roughness:.96}),metal=new THREE.MeshStandardMaterial({color:0x9aa5ad,metalness:.82,roughness:.25});
  const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;group.add(m);return m};
  // Low monocoque, sculpted nose and floor
  add(new THREE.BoxGeometry(1.55,.42,4.9),carbon,0,.48,0);
@@ -140,8 +140,9 @@ function makeCar(color){
   allWheels.push(pivot);if(z<0)wheels.push(pivot);
  }
  group.userData.frontWheels=wheels;group.userData.allWheels=allWheels;group.userData.roll=0;
- // Rear diffuser and exhaust
+ // Rear diffuser, exhaust and functional brake lamps.
  add(new THREE.BoxGeometry(1.25,.22,.72),carbon,0,.34,2.65);
+ const brakeLights=[];for(const side of [-1,1]){const lamp=add(new THREE.BoxGeometry(.34,.12,.07),new THREE.MeshStandardMaterial({color:0x50050a,emissive:0x220000,emissiveIntensity:.25}),side*.72,.84,2.91);brakeLights.push(lamp.material)}group.userData.brakeLights=brakeLights;
  add(new THREE.CylinderGeometry(.12,.12,.35,12),metal,0,.66,2.75,Math.PI/2);
  return group;
 }
@@ -167,7 +168,7 @@ function animate(){
  const wearGrip=1-tyreWear*.28,grip=(offTrack ? .48 : 1)*wearGrip;
  const metric=Math.hypot(A*Math.sin(angle),B*Math.cos(angle));
  const cornering=Math.min(1,Math.abs(steerInput)*speed/48);
- tyreWear=Math.min(.72,tyreWear+dt*(.00016+cornering*.00055+(offTrack?.0018:0)+(hand?.0012:0)));
+ tyreWear=Math.min(.72,tyreWear+dt*(.00016+cornering*.00055+(offTrack ? .0018 : 0)+(hand ? .0012 : 0)));
  speed+=throttle*(8.8*(1-speed/102))*dt;
  speed-=brake*20*dt;
  speed-=((.20+speed*.012)+(hand?5.5:0)+(offTrack?2.8:0))*dt;
@@ -203,10 +204,11 @@ function animate(){
    speed=Math.max(7,speed-impact*.34);
    lateralVelocity+=Math.sign(dx||1)*Math.min(5,impact*.08);
    a.speed=Math.max(12,a.speed+Math.min(7,impact*.12));
-   a.hitCooldown=1.15;collisionFlash=.35;
+   a.hitCooldown=1.15;collisionFlash=.35;$('impactFlash').style.opacity='.24';
   }
  });
- collisionFlash=Math.max(0,collisionFlash-dt);
+ collisionFlash=Math.max(0,collisionFlash-dt);$('impactFlash').style.opacity=String(collisionFlash*.65);
+ const brakeOn=brake||hand;player.userData.brakeLights.forEach(m=>{m.emissiveIntensity=brakeOn?3.2:.25;m.color.setHex(brakeOn?0xff1828:0x50050a)});
  $('wearValue').textContent=Math.round((1-tyreWear)*100)+'%';$('wearFill').style.width=(tyreWear*100)+'%';
  const crossed=Math.floor(angle/TAU);
  if(crossed>completedLaps){completedLaps=crossed;lastLap=elapsed-lapStartedAt;lapStartedAt=elapsed;bestLap=Math.min(bestLap,lastLap);$('lapTime').textContent='LAST '+fmt(lastLap)+' · BEST '+fmt(bestLap);if(completedLaps<totalLaps){$('message').textContent='LAP '+(completedLaps+1);$('message').style.display='block';setTimeout(()=>{if(running)$('message').style.display='none'},800)}}
