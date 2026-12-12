@@ -150,7 +150,7 @@ function init(){
  for(let bx=-15;bx<15;bx++)for(let bz=-15;bz<15;bz++){
   for(let ix=-1;ix<=1;ix++)for(let iz=-1;iz<=1;iz++){
    const seed=(bx*37+bz*61+ix*17+iz*29+9000);
-   if(Math.abs(bx*100+ix*30)<115&&Math.abs(bz*100+iz*30)<115)continue;
+   if(Math.hypot(bx*100+ix*30,bz*100+iz*30)<205)continue;
    if(Math.abs(seed)%7===0)continue;
    const x=bx*100+ix*30,z=bz*100+iz*30,w=19+(Math.abs(seed)%10),d=19+(Math.abs(seed*3)%10),h=34+(Math.abs(seed*13)%190),variant=Math.abs(seed)%4;
    towerDummy.position.set(x,h/2,z);towerDummy.scale.set(w,h,d);towerDummy.rotation.set(0,0,0);towerDummy.updateMatrix();towerMeshes[variant].setMatrixAt(towerMeshes[variant].count,towerDummy.matrix);towerMeshes[variant].count++;
