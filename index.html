@@ -253,7 +253,7 @@ function animate(){
  requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
  if(running){if(!freeRoam)countdown();if(started){elapsed+=dt;
  if(freeRoam){visitTime+=dt;if(visitTime>=60&&!unlockedTracks.includes(currentTrack)){unlockedTracks.push(currentTrack);localStorage.setItem('sfrUnlockedTracks',JSON.stringify(unlockedTracks));$('message').textContent='TRACK UNLOCKED!';$('message').style.display='block';setTimeout(()=>{if(running)$('message').style.display='none'},2200);}}
- if(portalGroup){portalGroup.rotation.y+=dt*.65;portalGroup.children[0].rotation.z+=dt*.9;const pp=pos(angle,lateral);if(Math.hypot(pp.x-portalPosition.x,pp.z-portalPosition.z)<5.4){localStorage.setItem('sfrTrack',portalTarget);localStorage.setItem('sfrFreeRoam','1');location.reload();}}}
+ if(freeRoam&&portalGroup){portalGroup.rotation.y+=dt*.65;portalGroup.children[0].rotation.z+=dt*.9;const pp=pos(angle,lateral);if(Math.hypot(pp.x-portalPosition.x,pp.z-portalPosition.z)<5.4){localStorage.setItem('sfrTrack',portalTarget);localStorage.setItem('sfrFreeRoam','1');location.reload();}}}
  const throttle=Number(!!(keys.ArrowUp||keys.KeyW)),brake=Number(!!(keys.ArrowDown||keys.KeyS)),left=Number(!!(keys.ArrowLeft||keys.KeyA)),right=Number(!!(keys.ArrowRight||keys.KeyD)),hand=!!keys.Space;
  const steerInput=right-left;
  // Tyre condition gradually reduces grip; kerbs and handbrake increase wear.
@@ -309,12 +309,12 @@ function animate(){
  if(freeRoam){$('lap').textContent='—';$('position').textContent='FREE';$('time').textContent=fmt(elapsed);$('speed').textContent=Math.round(speed*3.6);gear=speed<1?1:Math.min(8,Math.floor(speed/13)+1);$('gear').textContent=gear;updateAudio();}
  const crossed=freeRoam?completedLaps:Math.floor(angle/TAU);
  if(!freeRoam&&crossed>completedLaps){completedLaps=crossed;lastLap=elapsed-lapStartedAt;lapStartedAt=elapsed;bestLap=Math.min(bestLap,lastLap);$('lapTime').textContent='LAST '+fmt(lastLap)+' · BEST '+fmt(bestLap);if(completedLaps<totalLaps){$('message').textContent='LAP '+(completedLaps+1);$('message').style.display='block';setTimeout(()=>{if(running)$('message').style.display='none'},800)}}
- lap=Math.min(totalLaps,completedLaps+1);$('lap').textContent=Math.min(totalLaps,completedLaps===totalLaps?totalLaps:lap)+'/'+totalLaps;
+ if(!freeRoam){lap=Math.min(totalLaps,completedLaps+1);$('lap').textContent=Math.min(totalLaps,completedLaps===totalLaps?totalLaps:lap)+'/'+totalLaps;}
  if(!freeRoam&&completedLaps>=totalLaps)finish();
  // Tyre rotation and steering articulation are tied to vehicle motion.
  player.userData.allWheels.forEach(w=>w.rotation.x-=speed*dt/.49);
  ai.forEach(a=>a.obj.userData.allWheels.forEach(w=>w.rotation.x-=a.speed*dt/.49));
- racePosition=1+ai.filter(a=>a.progress>angle).length;$('position').textContent='P'+racePosition+' / '+(ai.length+1);
+ if(!freeRoam){racePosition=1+ai.filter(a=>a.progress>angle).length;$('position').textContent='P'+racePosition+' / '+(ai.length+1);}
  $('speed').textContent=Math.round(speed*3.6);gear=speed<1?1:Math.min(8,Math.floor(speed/13)+1);$('gear').textContent=gear;
  $('time').textContent=fmt(elapsed);updateAudio();
  }}
@@ -342,7 +342,10 @@ function openLibrary(kind){
   Object.entries(TRACKS).forEach(([id,t],i)=>{
    const unlocked=unlockedTracks.includes(id),visited=!!trackRecords[id],record=trackRecords[id]?fmt(trackRecords[id]):'No record';
    const card=document.createElement('div');card.className='albumCard';
-   const sketch=document.createElement('div');sketch.className='trackSketch';sketch.textContent=unlocked?'〰 ⤴ 〰':'🔒';
+   const sketch=document.createElement('div');sketch.className='trackSketch';
+   const pts=[];for(let k=0;k<=48;k++){const a=k/48*Math.PI*2;const wobble=1+.16*Math.sin(a*(2+i%4)+i*.7)+.07*Math.cos(a*(3+i%3));pts.push((50+39*Math.cos(a)*wobble).toFixed(1)+','+(27+22*Math.sin(a)*wobble).toFixed(1));}
+   sketch.innerHTML='<svg viewBox="0 0 100 54" width="100%" height="52" aria-label="Circuit outline"><polyline points="'+pts.join(' ')+'" fill="none" stroke="'+(unlocked?'#ff5369':'#708394')+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+   if(!unlocked){const lock=document.createElement('span');lock.textContent='🔒';lock.style.position='absolute';lock.style.margin='-42px 0 0 8px';sketch.append(lock);}
    const title=document.createElement('strong');title.textContent=t.name;
    const meta=document.createElement('small');meta.textContent=(unlocked?'UNLOCKED':'LOCKED')+' · '+t.country+'\nDifficulty: '+(i%5===0?'Easy':i%5===1?'Medium':i%5===2?'Hard':i%5===3?'Expert':'Pro')+'\nBest: '+record;
    card.append(sketch,title,meta);content.append(card);
