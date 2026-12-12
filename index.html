@@ -254,7 +254,7 @@ function animate(){
  requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
  if(running){if(!freeRoam)countdown();if(started){elapsed+=dt;
  if(freeRoam){visitTime+=dt;if(visitTime>=60&&!unlockedTracks.includes(currentTrack)){unlockedTracks.push(currentTrack);localStorage.setItem('sfrUnlockedTracks',JSON.stringify(unlockedTracks));$('message').textContent='TRACK UNLOCKED!';$('message').style.display='block';setTimeout(()=>{if(running)$('message').style.display='none'},2200);}}
- if(freeRoam&&portalGroup){portalGroup.rotation.y+=dt*.65;portalGroup.children[0].rotation.z+=dt*.9;const pp=pos(angle,lateral);if(Math.hypot(pp.x-portalPosition.x,pp.z-portalPosition.z)<5.4){localStorage.setItem('sfrTrack',portalTarget);localStorage.setItem('sfrFreeRoam','1');location.reload();}}}
+ if(freeRoam&&portalGroup){portalGroup.rotation.y+=dt*.65;portalGroup.children[0].rotation.z+=dt*.9;const pp=pos(angle,lateral);if(Math.hypot(pp.x-portalPosition.x,pp.z-portalPosition.z)<5.4){localStorage.setItem('sfrTrack',portalTarget);localStorage.setItem('sfrFreeRoam','1');location.reload();}}
  const throttle=Number(!!(keys.ArrowUp||keys.KeyW)),brake=Number(!!(keys.ArrowDown||keys.KeyS)),left=Number(!!(keys.ArrowLeft||keys.KeyA)),right=Number(!!(keys.ArrowRight||keys.KeyD)),hand=!!keys.Space;
  const steerInput=right-left;
  // Tyre condition gradually reduces grip; kerbs and handbrake increase wear.
