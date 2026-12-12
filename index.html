@@ -56,15 +56,15 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
 (()=>{
 const root=document.getElementById('game'), overlay=document.getElementById('overlay'), result=document.getElementById('result');
 const $=id=>document.getElementById(id);
-let scene,camera,renderer,player,ai=[],clock=new THREE.Clock(),running=false,started=false,elapsed=0,lap=1,totalLaps=3,lastAngle=0,angle=0,speed=0,steer=0,gear=1,mode='quick',keys={},raceStart=0,careerWins=Number(localStorage.getItem('sfrWins')||0),careerPoints=Number(localStorage.getItem('sfrPoints')||0);
-const A=46,B=29,ROAD=13,TAU=Math.PI*2;
+let scene,camera,renderer,player,ai=[],clock=new THREE.Clock(),running=false,started=false,elapsed=0,lap=1,totalLaps=3,angle=0,speed=0,steer=0,lateral=0,lateralVelocity=0,gear=1,mode='quick',keys={},raceStart=0,careerWins=Number(localStorage.getItem('sfrWins')||0),careerPoints=Number(localStorage.getItem('sfrPoints')||0);
+const A=142,B=92,ROAD=16,TAU=Math.PI*2;
 function init(){
- scene=new THREE.Scene();scene.background=new THREE.Color(0x87b7d4);scene.fog=new THREE.Fog(0x87b7d4,100,240);
- camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xe7f5ff,0x34452e,2));
- const sun=new THREE.DirectionalLight(0xffffff,2.3);sun.position.set(-35,65,20);sun.castShadow=true;scene.add(sun);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),new THREE.MeshStandardMaterial({color:0x397348,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb9ca);scene.fog=new THREE.Fog(0x9bb9ca,260,760);
+ camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,1400);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xdceeff,0x35432d,1.55));
+ const sun=new THREE.DirectionalLight(0xfff1d8,2.6);sun.position.set(-180,240,120);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),new THREE.MeshStandardMaterial({color:0x456d48,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
  // Asphalt ring mesh
  const verts=[],inds=[];const n=360;
  for(let i=0;i<=n;i++){let t=i/n*TAU;for(let s of [-1,1]){let x=A*Math.cos(t),z=B*Math.sin(t),nx=Math.cos(t)/A,nz=Math.sin(t)/B,l=Math.hypot(nx,nz);verts.push(x+s*(ROAD/2)*nx/l,.02,z+s*(ROAD/2)*nz/l)}}
@@ -80,46 +80,96 @@ function init(){
  // start/finish line
  const line=new THREE.Mesh(new THREE.BoxGeometry(1,.05,ROAD),new THREE.MeshStandardMaterial({color:0xffffff}));line.position.set(A,.08,0);scene.add(line);
  player=makeCar(0xff243f);scene.add(player);
- const colors=[0x16a6ff,0xffd32a,0xeeeeee,0x9b59ff];ai=colors.map(c=>{let o=makeCar(c);scene.add(o);return {obj:o,t:Math.random()*TAU,pace:.0132+Math.random()*.0018,progress:0}});
+ const colors=[0x16a6ff,0xffd32a,0xeeeeee,0x9b59ff];ai=colors.map(c=>{let o=makeCar(c);scene.add(o);return {obj:o,t:Math.random()*TAU,pace:.0085+Math.random()*.0013,progress:0}});
  window.addEventListener('resize',resize);resize();animate();
 }
 function makeCar(color){
- let group=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(2.25,.65,4.8),new THREE.MeshStandardMaterial({color,metalness:.25,roughness:.35}));body.position.y=.75;body.castShadow=true;group.add(body);
- let nose=new THREE.Mesh(new THREE.ConeGeometry(.48,2.6,4),new THREE.MeshStandardMaterial({color}));nose.rotation.x=Math.PI/2;nose.rotation.z=Math.PI/4;nose.position.set(0,.63,-3);group.add(nose);
- let cockpit=new THREE.Mesh(new THREE.SphereGeometry(.72,16,10),new THREE.MeshStandardMaterial({color:0x101b27,metalness:.4,roughness:.2}));cockpit.scale.set(.8,.48,1.05);cockpit.position.set(0,1.18,-.35);group.add(cockpit);
- for(let x of [-1.25,1.25])for(let z of [-1.55,1.55]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.38,16),new THREE.MeshStandardMaterial({color:0x111111,roughness:1}));w.rotation.z=Math.PI/2;w.position.set(x,.52,z);w.castShadow=true;group.add(w)}
- let wing=new THREE.Mesh(new THREE.BoxGeometry(3.4,.18,.55),new THREE.MeshStandardMaterial({color:0x171b20}));wing.position.set(0,1.05,2.25);group.add(wing);
+ const group=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.28}),carbon=new THREE.MeshStandardMaterial({color:0x111820,metalness:.28,roughness:.48}),rubber=new THREE.MeshStandardMaterial({color:0x090b0e,roughness:.96}),metal=new THREE.MeshStandardMaterial({color:0x9aa5ad,metalness:.82,roughness:.25});
+ const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;group.add(m);return m};
+ // Low monocoque, sculpted nose and floor
+ add(new THREE.BoxGeometry(1.55,.42,4.9),carbon,0,.48,0);
+ add(new THREE.BoxGeometry(1.92,.34,2.6),paint,0,.72,.15);
+ add(new THREE.ConeGeometry(.58,3.25,4),paint,0,.66,-3.15,Math.PI/2,0,Math.PI/4);
+ add(new THREE.BoxGeometry(1.9,.12,5.9),carbon,0,.28,0);
+ // Sidepods and cooling inlets
+ for(const side of [-1,1]){
+  add(new THREE.BoxGeometry(.72,.55,2.35),paint,side*1.05,.68,.15,0,0,side*.04);
+  add(new THREE.BoxGeometry(.055,.24,.72),carbon,side*1.42,.78,-.2,0,0,side*.12);
+  add(new THREE.BoxGeometry(.08,.2,.58),metal,side*1.47,.78,-.2,0,0,side*.12);
+  // Mirrors
+  add(new THREE.BoxGeometry(.34,.18,.25),carbon,side*.93,1.2,-1.18,0,0,side*.2);
+ }
+ // Cockpit, driver helmet and halo
+ add(new THREE.SphereGeometry(.78,20,14),carbon,0,1.08,-.42).scale.set(.78,.48,1.08);
+ add(new THREE.SphereGeometry(.31,16,12),new THREE.MeshStandardMaterial({color:0xf0c34a,metalness:.2,roughness:.35}),0,1.43,-.55).scale.set(.82,1,1);
+ const halo=add(new THREE.TorusGeometry(.72,.055,8,28,Math.PI),metal,0,1.47,-.5,0,0,Math.PI);
+ halo.scale.set(1.05,.68,1);
+ // Front and rear wings with endplates
+ add(new THREE.BoxGeometry(3.15,.14,.52),carbon,0,.73,-4.45);
+ add(new THREE.BoxGeometry(3.45,.12,.45),carbon,0,1.18,2.35);
+ for(const side of [-1,1])add(new THREE.BoxGeometry(.09,.65,.58),paint,side*1.68,1.0,2.35);
+ // Four detailed slick tyres, hubs and brake discs
+ const wheels=[];
+ for(const x of [-1.28,1.28])for(const z of [-1.72,1.62]){
+  const pivot=new THREE.Group();pivot.position.set(x,.53,z);group.add(pivot);
+  const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.49,.49,.36,24),rubber);tyre.rotation.z=Math.PI/2;tyre.castShadow=true;pivot.add(tyre);
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.385,20),metal);hub.rotation.z=Math.PI/2;pivot.add(hub);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.395,16),carbon);cap.rotation.z=Math.PI/2;pivot.add(cap);
+  if(z<0)wheels.push(pivot);
+ }
+ group.userData.frontWheels=wheels;
+ // Rear diffuser and exhaust
+ add(new THREE.BoxGeometry(1.25,.22,.72),carbon,0,.34,2.65);
+ add(new THREE.CylinderGeometry(.12,.12,.35,12),metal,0,.66,2.75,Math.PI/2);
  return group;
 }
-function pos(t){return {x:A*Math.cos(t),z:B*Math.sin(t)}}
-function tangent(t){return Math.atan2(B*Math.cos(t),-A*Math.sin(t))}
+function pos(t,offset=0){const x=A*Math.cos(t),z=B*Math.sin(t),nx=Math.cos(t)/A,nz=Math.sin(t)/B,l=Math.hypot(nx,nz);return {x:x+offset*nx/l,z:z+offset*nz/l}}
+function tangent(t){return Math.atan2(-B*Math.cos(t),A*Math.sin(t))}
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
-function updateCar(o,t){let p=pos(t);o.position.set(p.x,0,p.z);o.rotation.y=Math.atan2(A*Math.sin(t),-B*Math.cos(t))}
+function updateCar(o,t,offset=0,yaw=0){let p=pos(t,offset);o.position.set(p.x,0,p.z);o.rotation.y=tangent(t)+yaw;if(o.userData.frontWheels)o.userData.frontWheels.forEach(w=>w.rotation.y=yaw*.8)}
 function begin(){
  mode=$('mode').value;totalLaps=Number($('laps').value);$('modeLabel').textContent=mode==='career'?'CHAMPIONSHIP':'QUICK RACE';$('overlay').style.display='none';result.style.display='none';
- speed=0;lap=1;elapsed=0;angle=0;lastAngle=0;started=false;running=true;raceStart=performance.now();ai.forEach((a,i)=>{a.t=-(i+1)*.10;a.progress=0;updateCar(a.obj,a.t)});updateCar(player,angle);$('message').textContent='GET READY';$('message').style.display='block';
+ speed=0;lap=1;elapsed=0;angle=0;lateral=0;lateralVelocity=0;steer=0;started=false;running=true;raceStart=performance.now();ai.forEach((a,i)=>{a.t=-(i+1)*.055;a.progress=0;updateCar(a.obj,a.t,(i%2?3:-3))});updateCar(player,angle,0);$('message').textContent='GET READY';$('message').style.display='block';
 }
 function countdown(){let sec=(performance.now()-raceStart)/1000;if(sec<1){$('message').textContent='';$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<1))}else if(sec<2){$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<2))}else if(sec<3){$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<5))}else if(sec<3.7){$('message').textContent='';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))}else if(!started){started=true;$('message').textContent='GO!';setTimeout(()=>{$('message').style.display='none'},900)}}
-function finish(){running=false;$('message').style.display='none';let place=1+ai.filter(a=>a.progress> (lap-1)*TAU+angle).length;let won=place===1;if(mode==='career'){if(won){careerWins++;careerPoints+=25}else careerPoints+=Math.max(0,26-place*5);localStorage.setItem('sfrWins',careerWins);localStorage.setItem('sfrPoints',careerPoints)}
+function finish(){running=false;$('message').style.display='none';let place=1+ai.filter(a=>a.progress>angle).length;let won=place===1;if(mode==='career'){if(won){careerWins++;careerPoints+=25}else careerPoints+=Math.max(0,26-place*5);localStorage.setItem('sfrWins',careerWins);localStorage.setItem('sfrPoints',careerPoints)}
  $('resultTitle').textContent=won?'🏆 VICTORY!':'RACE FINISHED';$('resultText').innerHTML=`Position: <b>P${place}</b><br>Time: ${fmt(elapsed)}<br>${mode==='career'?`Career wins: ${careerWins} · Points: ${careerPoints}`:'Great driving!'} `;$('result').style.display='grid';}
 function fmt(s){let m=Math.floor(s/60),sec=(s%60).toFixed(1).padStart(4,'0');return String(m).padStart(2,'0')+':'+sec}
 function animate(){
  requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
  if(running){countdown();if(started){elapsed+=dt;
- let throttle=keys.ArrowUp||keys.KeyW,brake=keys.ArrowDown||keys.KeyS,left=keys.ArrowLeft||keys.KeyA,right=keys.ArrowRight||keys.KeyD,hand=keys.Space;
- let accel=throttle?31:0;speed+=accel*dt;speed-= (brake?58:7+(speed>0?speed*.025:0))*dt;if(hand)speed-=35*dt;speed=Math.max(0,Math.min(92,speed));
- steer+=(Number(right)-Number(left))*dt*2.7;steer*=Math.pow(.04,dt);let angular=(speed/92)*.95;angle+=angular*dt*(1+steer*.75);angle=(angle%TAU+TAU)%TAU;
- let p=pos(angle);updateCar(player,angle);
- ai.forEach(a=>{a.t+=a.pace*dt*60*(1+speed/160);a.progress+=a.pace*dt*60;updateCar(a.obj,a.t)});
- let delta=angle-lastAngle;if(delta<-.5&&speed>8){lap++;$('lap').textContent=Math.min(lap,totalLaps)+'/'+totalLaps;if(lap>totalLaps){finish()}}lastAngle=angle;
- $('speed').textContent=Math.round(speed*3.6);gear=speed<2?1:Math.min(8,Math.floor(speed/12)+1);$('gear').textContent=gear;
+ const throttle=Number(!!(keys.ArrowUp||keys.KeyW)),brake=Number(!!(keys.ArrowDown||keys.KeyS)),left=Number(!!(keys.ArrowLeft||keys.KeyA)),right=Number(!!(keys.ArrowRight||keys.KeyD)),hand=!!keys.Space;
+ const steerInput=right-left;
+ // Longitudinal dynamics: acceleration, engine braking, aerodynamic drag and braking.
+ const offTrack=Math.abs(lateral)>ROAD*.5-1.0;
+ const grip=offTrack?.48:1.0;
+ speed+=throttle*(8.8*(1-speed/102))*dt;
+ speed-=brake*20*dt;
+ speed-=((.20+speed*.012)+(hand?5.5:0))*dt;
+ speed=Math.max(0,Math.min(96,speed));
+ // Lateral tyre force builds with steering and fades naturally when grip is lost.
+ const lateralAccel=steerInput*(2.0+speed*.105)*grip;
+ lateralVelocity+=lateralAccel*dt;
+ lateralVelocity*=Math.exp(-(offTrack?1.1:3.8)*dt);
+ lateral+=lateralVelocity*dt;
+ lateral=Math.max(-ROAD*.92,Math.min(ROAD*.92,lateral));
+ // Follow the circuit centreline by real distance travelled, not a fixed frame-rate step.
+ const metric=Math.hypot(A*Math.sin(angle),B*Math.cos(angle));
+ const yaw=steerInput*Math.min(.24,speed*.0032)*grip-lateralVelocity*.012;
+ angle+=(speed*Math.max(.35,Math.cos(Math.atan2(lateralVelocity,Math.max(speed,1)))*.98)/Math.max(metric,1))*dt;
+ updateCar(player,angle,lateral,yaw);
+ ai.forEach(a=>{a.t+=a.pace*dt*60;a.progress=a.t;updateCar(a.obj,a.t,(a.obj===player?0:(ai.indexOf(a)%2?3:-3)))});
+ lap=Math.min(totalLaps,Math.floor(angle/TAU)+1);
+ $('lap').textContent=lap+'/'+totalLaps;
+ if(angle>=totalLaps*TAU)finish();
+ $('speed').textContent=Math.round(speed*3.6);gear=speed<1?1:Math.min(8,Math.floor(speed/13)+1);$('gear').textContent=gear;
  $('time').textContent=fmt(elapsed);
  }}
  // Chase camera: calculate offsets in the car's LOCAL coordinates, not by guessing its heading.
  // Local +Z is behind the car (the nose points along local -Z).
- const camPos=player.localToWorld(new THREE.Vector3(0,7.5,16));
- const lookPos=player.localToWorld(new THREE.Vector3(0,1.15,-8));
- const smooth=1-Math.exp(-7*dt);
+ const camPos=player.localToWorld(new THREE.Vector3(0,10.5,23));
+ const lookPos=player.localToWorld(new THREE.Vector3(0,1.0,-13));
+ const smooth=1-Math.exp(-4.8*dt);
  camera.position.lerp(camPos,smooth);
  camera.up.set(0,1,0);
  camera.lookAt(lookPos);
