@@ -16,6 +16,10 @@
 #bottom{position:fixed;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
 #help{font-size:12px;line-height:1.6;color:#d5e2ef}#gear{font-size:30px;font-weight:900}
 #overlay{position:fixed;inset:0;background:linear-gradient(135deg,#071018ed,#10283aee);display:grid;place-items:center;padding:20px;z-index:5}
+/* Keep the entire garage menu reachable on short phone screens. */
+#overlay{display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding: max(16px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom))}
+#menu{flex:0 0 auto;margin:auto 0;max-width:540px}
+@media(max-height:760px){#menu{margin:0 auto}}
 #menu{width:min(540px,100%);padding:26px;border:1px solid #ffffff25;border-radius:22px;background:#0c1b29f2;box-shadow:0 20px 80px #0009}
 h1{font-size:clamp(32px,8vw,54px);line-height:.95;margin:0 0 8px;font-style:italic}h1 span{color:#ff344d}
 .sub{color:#9db2c8;margin:0 0 22px}.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
