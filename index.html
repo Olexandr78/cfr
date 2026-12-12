@@ -45,7 +45,7 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
 <div id="touch"><div class="pad"><button class="touchbtn" data-key="ArrowLeft">◀</button><button class="touchbtn" data-key="ArrowRight">▶</button></div><div class="pad"><button class="touchbtn" data-key="ArrowDown">▼</button><button class="touchbtn" data-key="ArrowUp">▲</button></div></div>
 <div id="overlay"><div id="menu">
  <h1>SASHA <span>FORMULA</span><br>RACING</h1><p class="sub">A browser-based 3D grand prix prototype</p>
- <div class="row"><select id="mode"><option value="quick">Quick Race</option><option value="career">Career Championship</option></select><select id="laps"><option value="3">3 laps</option><option value="5">5 laps</option><option value="10">10 laps</option></select></div>
+ <div class="row"><select id="mode"><option value="quick">Quick Race</option><option value="career">Career Championship</option></select><select id="laps"><option value="3">3 laps</option><option value="5">5 laps</option><option value="10">10 laps</option></select><select id="difficulty"><option value="easy">AI: Easy</option><option value="normal" selected>AI: Normal</option><option value="hard">AI: Hard</option></select></div>
  <div id="careerInfo">Career: win races, earn championship points and save your progress in this browser.</div>
  <button class="primary" id="start">START RACE →</button>
  <p style="color:#8298ad;font-size:11px;margin:18px 0 0">Prototype 0.1 · Fictional teams and cars · Three.js</p>
@@ -102,7 +102,7 @@ function init(){
  // start/finish line
  const line=new THREE.Mesh(new THREE.BoxGeometry(1,.05,ROAD),new THREE.MeshStandardMaterial({color:0xffffff}));line.position.set(A,.08,0);scene.add(line);
  player=makeCar(0xff243f);scene.add(player);
- const colors=[0x16a6ff,0xffd32a,0xeeeeee,0x9b59ff],lanes=[-3.2,3.2,-1.6,1.6];ai=colors.map((c,i)=>{let o=makeCar(c);scene.add(o);return {obj:o,t:0,speed:0,targetSpeed:0,lane:lanes[i],skill:.91+i*.025,progress:0,hitCooldown:0}});
+ const colors=[0x16a6ff,0xffd32a,0xeeeeee,0x9b59ff],lanes=[-3.2,3.2,-1.6,1.6],level=$('difficulty').value,skillFactor=level==='easy'?.82:level==='hard'?1.12:1;ai=colors.map((c,i)=>{let o=makeCar(c);scene.add(o);return {obj:o,t:0,speed:0,targetSpeed:0,lane:lanes[i],baseLane:lanes[i],laneTarget:lanes[i],skill:(.91+i*.025)*skillFactor,progress:0,hitCooldown:0}});
  window.addEventListener('resize',resize);resize();animate();
 }
 function makeCar(color){
@@ -207,6 +207,9 @@ function animate(){
  // Opponents brake for tighter corners and hold separate racing lines.
  ai.forEach(a=>{
   const aiMetric=Math.hypot(A*Math.sin(a.t),B*Math.cos(a.t));
+  const playerPoint=pos(angle,lateral),aiPoint=pos(a.t,a.lane),gap=Math.hypot(playerPoint.x-aiPoint.x,playerPoint.z-aiPoint.z);
+  a.laneTarget=gap<22&&Math.abs(a.t-angle)<.18?(a.baseLane>0?-4.0:4.0):a.baseLane;
+  a.lane+=(a.laneTarget-a.lane)*Math.min(1,dt*1.35);
   const curvature=A*B/Math.pow(A*A*Math.sin(a.t)**2+B*B*Math.cos(a.t)**2,1.5);
   const safeSpeed=Math.sqrt(11.5/Math.max(curvature,.0001))*a.skill;
   a.targetSpeed=Math.min(87,safeSpeed);
@@ -254,7 +257,7 @@ function animate(){
  renderer.render(scene,camera);
 }
 $('start').onclick=begin;$('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;$('soundToggle').textContent='SOUND: '+(soundEnabled?'ON':'OFF');if(soundEnabled)initAudio();if(audioCtx)audioCtx.masterGain.gain.setTargetAtTime(soundEnabled ? .55 : 0,audioCtx.currentTime,.04)};$('again').onclick=()=>{result.style.display='none';overlay.style.display='grid';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))};
-$('mode').onchange=()=>{$('careerInfo').textContent=$('mode').value==='career'?`Career progress: ${careerWins} wins · ${careerPoints} points. Results are saved in this browser.`:'Jump straight into a race and fight for the win.'};
+$('difficulty').onchange=()=>{$('careerInfo').textContent='AI difficulty: '+$('difficulty').selectedOptions[0].text+'. Applies to the next race.'};$('mode').onchange=()=>{$('careerInfo').textContent=$('mode').value==='career'?`Career progress: ${careerWins} wins · ${careerPoints} points. Results are saved in this browser.`:'Jump straight into a race and fight for the win.'};
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);
 // Multi-touch: track pointer IDs independently, so releasing one finger never releases another button.
 const touchPointers=new Map();
