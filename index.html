@@ -8,7 +8,7 @@
 #game{position:fixed;inset:0}canvas{display:block}
 #top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;gap:8px}
 .panel{background:#081522dd;border:1px solid #ffffff25;border-radius:12px;padding:10px 14px;backdrop-filter:blur(8px);box-shadow:0 5px 22px #0005}
-#brand{font-weight:900;letter-spacing:1px;color:#ff344d}#stats{display:flex;gap:14px;font-variant-numeric:tabular-nums}
+#brand{font-weight:900;letter-spacing:1px;color:#ff344d}#stats{display:flex;gap:14px;font-variant-numeric:tabular-nums}.stat b{display:block}.stat .unit{font-size:10px;color:#91a7bd}#raceInfo{position:fixed;top:82px;left:12px;display:flex;gap:8px;pointer-events:none}#raceInfo .panel{font-size:11px;color:#c8d7e5}#position{font-size:18px;font-weight:900;color:#fff}#sector{color:#ffcf66;font-weight:800}
 .stat small{display:block;color:#91a7bd;font-size:10px;text-transform:uppercase}.stat b{font-size:20px}
 #lights{position:fixed;top:82px;left:50%;transform:translateX(-50%);display:flex;gap:9px;padding:12px 18px;background:#101820dd;border-radius:30px;border:1px solid #ffffff22}
 .light{width:18px;height:18px;border-radius:50%;background:#292e34;border:2px solid #555}.light.on{background:#ff243e;box-shadow:0 0 16px #ff243e}
@@ -39,7 +39,7 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
   <div class="stat"><small>Time</small><b id="time">00:00.0</b></div>
  </div>
 </div>
-<div id="lights"><i class="light"></i><i class="light"></i><i class="light"></i><i class="light"></i><i class="light"></i></div>
+<div id="raceInfo"><div class="panel">POSITION <b id="position">P5 / 5</b></div><div class="panel">TRACK <b id="sector">DRY</b></div></div><div id="lights"><i class="light"></i><i class="light"></i><i class="light"></i><i class="light"></i><i class="light"></i></div>
 <div id="message">GET READY</div>
 <div id="bottom"><div class="panel" id="help">W / ↑ accelerate · S / ↓ brake<br>A D / ← → steer · SPACE handbrake</div><div class="panel"><div id="gear">N</div><small>GEAR</small></div></div>
 <div id="touch"><div class="pad"><button class="touchbtn" data-key="ArrowLeft">◀</button><button class="touchbtn" data-key="ArrowRight">▶</button></div><div class="pad"><button class="touchbtn" data-key="ArrowDown">▼</button><button class="touchbtn" data-key="ArrowUp">▲</button></div></div>
@@ -56,7 +56,7 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
 (()=>{
 const root=document.getElementById('game'), overlay=document.getElementById('overlay'), result=document.getElementById('result');
 const $=id=>document.getElementById(id);
-let scene,camera,renderer,player,ai=[],clock=new THREE.Clock(),running=false,started=false,elapsed=0,lap=1,totalLaps=3,angle=0,speed=0,steer=0,lateral=0,lateralVelocity=0,gear=1,mode='quick',keys={},raceStart=0,careerWins=Number(localStorage.getItem('sfrWins')||0),careerPoints=Number(localStorage.getItem('sfrPoints')||0);
+let scene,camera,renderer,player,ai=[],clock=new THREE.Clock(),running=false,started=false,elapsed=0,lap=1,totalLaps=3,angle=0,speed=0,steer=0,lateral=0,lateralVelocity=0,gear=1,mode='quick',keys={},raceStart=0,careerWins=Number(localStorage.getItem('sfrWins')||0),careerPoints=Number(localStorage.getItem('sfrPoints')||0),racePosition=5;
 const A=142,B=92,ROAD=16,TAU=Math.PI*2;
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb9ca);scene.fog=new THREE.Fog(0x9bb9ca,260,760);
@@ -75,8 +75,30 @@ function init(){
  for(let t=0;t<TAU;t+=.055){let x=A*Math.cos(t),z=B*Math.sin(t),nx=Math.cos(t)/A,nz=Math.sin(t)/B,l=Math.hypot(nx,nz);
   for(let side of [-1,1]){let curb=new THREE.Mesh(new THREE.BoxGeometry(1.2,.18,1.1),new THREE.MeshStandardMaterial({color:Math.floor(t/.055)%2?0xffffff:0xe52c40}));curb.position.set(x+side*(ROAD/2+1)*nx/l,.12,z+side*(ROAD/2+1)*nz/l);curb.rotation.y=-t;scene.add(curb)}
  }
- // grandstands and trees
- for(let i=0;i<24;i++){let t=i/24*TAU,x=(A+19)*Math.cos(t),z=(B+19)*Math.sin(t);let tree=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3,7),new THREE.MeshStandardMaterial({color:0x725036}));trunk.position.y=1.5;tree.add(trunk);let crown=new THREE.Mesh(new THREE.ConeGeometry(2.4,6,8),new THREE.MeshStandardMaterial({color:0x1e6037}));crown.position.y=5;tree.add(crown);tree.position.set(x,0,z);scene.add(tree)}
+ // Vegetation is kept away from run-off and sight lines.
+ const treeTrunk=new THREE.MeshStandardMaterial({color:0x725036}),treeLeaf=new THREE.MeshStandardMaterial({color:0x1e6037});
+ for(let i=0;i<32;i++){let t=i/32*TAU,x=(A+37)*Math.cos(t),z=(B+37)*Math.sin(t);let tree=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3,7),treeTrunk);trunk.position.y=1.5;tree.add(trunk);let crown=new THREE.Mesh(new THREE.ConeGeometry(2.4,6,8),treeLeaf);crown.position.y=5;tree.add(crown);tree.position.set(x,0,z);scene.add(tree)}
+ // Trackside centre-line dashes and distance boards.
+ const metalMast=new THREE.MeshStandardMaterial({color:0x56616a,metalness:.65,roughness:.35});
+ const dashGeo=new THREE.BoxGeometry(.22,.035,3.2),dashMat=new THREE.MeshStandardMaterial({color:0xe6e8e6,roughness:.8});
+ const dashes=new THREE.InstancedMesh(dashGeo,dashMat,180),dummy=new THREE.Object3D();
+ for(let i=0;i<180;i++){const t=i/180*TAU,p=pos(t);dummy.position.set(p.x,.055,p.z);dummy.rotation.set(0,tangent(t),0);dummy.updateMatrix();dashes.setMatrixAt(i,dummy.matrix)}scene.add(dashes);
+ // Continuous safety barriers, built as instances to keep rendering efficient.
+ const barrierGeo=new THREE.BoxGeometry(5.2,1.05,.55),barrierMat=new THREE.MeshStandardMaterial({color:0xd8dce0,roughness:.72});
+ const barriers=new THREE.InstancedMesh(barrierGeo,barrierMat,180);
+ for(let i=0;i<180;i++){const t=i/180*TAU,p=pos(t,ROAD/2+7.0);dummy.position.set(p.x,.55,p.z);dummy.rotation.set(0,tangent(t),0);dummy.updateMatrix();barriers.setMatrixAt(i,dummy.matrix)}scene.add(barriers);
+ // Grandstand with visible seating tiers and a cantilever roof.
+ const stand=new THREE.Group(),standBase=new THREE.Mesh(new THREE.BoxGeometry(82,5,17),new THREE.MeshStandardMaterial({color:0x66717a,roughness:.85}));standBase.position.set(0,2.5,130);stand.add(standBase);
+ for(let row=0;row<7;row++){const seat=new THREE.Mesh(new THREE.BoxGeometry(78,.65,1.65),new THREE.MeshStandardMaterial({color:row%2?0x244b70:0xc13a42,roughness:.8}));seat.position.set(0,5+row*.85,124+row*1.75);stand.add(seat)}
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(88,.8,21),new THREE.MeshStandardMaterial({color:0x252d35,metalness:.35,roughness:.5}));roof.position.set(0,12.2,131);stand.add(roof);
+ const fascia=new THREE.Mesh(new THREE.BoxGeometry(84,1.5,.65),new THREE.MeshStandardMaterial({color:0xe9edf0,roughness:.55}));fascia.position.set(0,10.8,120);stand.add(fascia);scene.add(stand);
+ // Pit and paddock building on the opposite straight.
+ const pit=new THREE.Group(),pitMat=new THREE.MeshStandardMaterial({color:0xb9c4cc,roughness:.7}),glass=new THREE.MeshStandardMaterial({color:0x243e50,metalness:.35,roughness:.22});
+ const pitBody=new THREE.Mesh(new THREE.BoxGeometry(96,9,15),pitMat);pitBody.position.set(0,4.5,-126);pit.add(pitBody);
+ const pitWindows=new THREE.Mesh(new THREE.BoxGeometry(88,3.2,.18),glass);pitWindows.position.set(0,6.2,-118.4);pit.add(pitWindows);
+ const pitRoof=new THREE.Mesh(new THREE.BoxGeometry(100,.8,18),new THREE.MeshStandardMaterial({color:0x303b45,metalness:.25,roughness:.6}));pitRoof.position.set(0,9.4,-126);pit.add(pitRoof);scene.add(pit);
+ // Trackside floodlight masts.
+ for(let i=0;i<8;i++){const t=i/8*TAU,p=pos(t,ROAD/2+15),mast=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,13,8),metalMast);pole.position.y=6.5;mast.add(pole);const lamp=new THREE.Mesh(new THREE.BoxGeometry(2.8,.35,.8),new THREE.MeshStandardMaterial({color:0xdce7f0,emissive:0x26313b}));lamp.position.set(0,13,0);mast.add(lamp);mast.position.set(p.x,0,p.z);scene.add(mast)}
  // start/finish line
  const line=new THREE.Mesh(new THREE.BoxGeometry(1,.05,ROAD),new THREE.MeshStandardMaterial({color:0xffffff}));line.position.set(A,.08,0);scene.add(line);
  player=makeCar(0xff243f);scene.add(player);
@@ -109,15 +131,15 @@ function makeCar(color){
  add(new THREE.BoxGeometry(3.45,.12,.45),carbon,0,1.18,2.35);
  for(const side of [-1,1])add(new THREE.BoxGeometry(.09,.65,.58),paint,side*1.68,1.0,2.35);
  // Four detailed slick tyres, hubs and brake discs
- const wheels=[];
+ const wheels=[],allWheels=[];
  for(const x of [-1.28,1.28])for(const z of [-1.72,1.62]){
   const pivot=new THREE.Group();pivot.position.set(x,.53,z);group.add(pivot);
   const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.49,.49,.36,24),rubber);tyre.rotation.z=Math.PI/2;tyre.castShadow=true;pivot.add(tyre);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.385,20),metal);hub.rotation.z=Math.PI/2;pivot.add(hub);
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.395,16),carbon);cap.rotation.z=Math.PI/2;pivot.add(cap);
-  if(z<0)wheels.push(pivot);
+  allWheels.push(pivot);if(z<0)wheels.push(pivot);
  }
- group.userData.frontWheels=wheels;
+ group.userData.frontWheels=wheels;group.userData.allWheels=allWheels;
  // Rear diffuser and exhaust
  add(new THREE.BoxGeometry(1.25,.22,.72),carbon,0,.34,2.65);
  add(new THREE.CylinderGeometry(.12,.12,.35,12),metal,0,.66,2.75,Math.PI/2);
@@ -128,8 +150,8 @@ function tangent(t){return Math.atan2(A*Math.sin(t),-B*Math.cos(t))}
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 function updateCar(o,t,offset=0,yaw=0){let p=pos(t,offset);o.position.set(p.x,0,p.z);o.rotation.y=tangent(t)+yaw;if(o.userData.frontWheels)o.userData.frontWheels.forEach(w=>w.rotation.y=yaw*.8)}
 function begin(){
- mode=$('mode').value;totalLaps=Number($('laps').value);$('modeLabel').textContent=mode==='career'?'CHAMPIONSHIP':'QUICK RACE';$('overlay').style.display='none';result.style.display='none';
- speed=0;lap=1;elapsed=0;angle=0;lateral=0;lateralVelocity=0;steer=0;started=false;running=true;raceStart=performance.now();ai.forEach((a,i)=>{a.t=-(i+1)*.055;a.progress=0;updateCar(a.obj,a.t,(i%2?3:-3))});updateCar(player,angle,0);$('message').textContent='GET READY';$('message').style.display='block';
+ $('position').textContent='P5 / 5';$('sector').textContent='DRY';mode=$('mode').value;totalLaps=Number($('laps').value);$('modeLabel').textContent=mode==='career'?'CHAMPIONSHIP':'QUICK RACE';$('overlay').style.display='none';result.style.display='none';
+ speed=0;lap=1;elapsed=0;angle=0;lateral=0;lateralVelocity=0;steer=0;racePosition=5;started=false;running=true;raceStart=performance.now();ai.forEach((a,i)=>{a.t=-(i+1)*.055;a.progress=0;updateCar(a.obj,a.t,(i%2?3:-3))});updateCar(player,angle,0);$('message').textContent='GET READY';$('message').style.display='block';
 }
 function countdown(){let sec=(performance.now()-raceStart)/1000;if(sec<1){$('message').textContent='';$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<1))}else if(sec<2){$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<2))}else if(sec<3){$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<5))}else if(sec<3.7){$('message').textContent='';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))}else if(!started){started=true;$('message').textContent='GO!';setTimeout(()=>{$('message').style.display='none'},900)}}
 function finish(){running=false;$('message').style.display='none';let place=1+ai.filter(a=>a.progress>angle).length;let won=place===1;if(mode==='career'){if(won){careerWins++;careerPoints+=25}else careerPoints+=Math.max(0,26-place*5);localStorage.setItem('sfrWins',careerWins);localStorage.setItem('sfrPoints',careerPoints)}
@@ -162,6 +184,10 @@ function animate(){
  lap=Math.min(totalLaps,Math.floor(angle/TAU)+1);
  $('lap').textContent=lap+'/'+totalLaps;
  if(angle>=totalLaps*TAU)finish();
+ // Tyre rotation and steering articulation are tied to vehicle motion.
+ player.userData.allWheels.forEach(w=>w.rotation.x-=speed*dt/.49);
+ ai.forEach(a=>a.obj.userData.allWheels.forEach(w=>w.rotation.x-=a.pace*metric*dt/.49));
+ racePosition=1+ai.filter(a=>a.progress>angle).length;$('position').textContent='P'+racePosition+' / '+(ai.length+1);
  $('speed').textContent=Math.round(speed*3.6);gear=speed<1?1:Math.min(8,Math.floor(speed/13)+1);$('gear').textContent=gear;
  $('time').textContent=fmt(elapsed);
  }}
