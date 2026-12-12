@@ -359,7 +359,7 @@ function animate(){
 $('trackSelect').value=currentTrack;
 [...$('trackSelect').options].forEach(o=>{if(!unlockedTracks.includes(o.value))o.disabled=true;});
 $('trackSelect').onchange=()=>{localStorage.setItem('sfrTrack',$('trackSelect').value);location.reload()};
-$('start').onclick=()=>{localStorage.removeItem('sfrFreeRoam');begin();};
+$('start').onclick=()=>{localStorage.removeItem('sfrFreeRoam');if(multiplayerRequested)$('mode').value='free';begin();};
 $('garageButton').onclick=()=>{running=false;freeRoam=false;$('garageButton').style.display='none';$('cityLabel').style.display='none';$('overlay').style.display='grid';$('lights').style.display='flex';if(cityGroup)cityGroup.visible=false;if(portalGroup)portalGroup.visible=false;};
 function setNetStatus(msg){$('netStatus').textContent=msg;}
 function createRemoteCar(id,color){if(remoteCars.has(id))return remoteCars.get(id);const obj=makeCar(color||0x31d6ff);obj.scale.setScalar(.96);scene.add(obj);const r={obj,data:null};remoteCars.set(id,r);return r;}
@@ -370,7 +370,7 @@ function acceptConnection(conn){
  conn.on('data',data=>{
   if(!data||typeof data!=='object')return;
   if(data.type==='hello'){if(data.track!==currentTrack){setNetStatus('Different track selected. Choose the same track.');conn.close();return;}createRemoteCar(conn.peer,data.color);}
-  if(data.type==='car'&&data.track===currentTrack){const r=createRemoteCar(conn.peer,roomHost?0xffc247:0x31d6ff);r.data=data;if(roomHost)netConnections.forEach(other=>{if(other!==conn&&other.open)try{other.send({...data,from:conn.peer})}catch(_){}});}
+  if(data.type==='car'&&data.track===currentTrack){const remoteId=data.from||conn.peer;const r=createRemoteCar(remoteId,roomHost?0xffc247:0x31d6ff);r.data=data;if(roomHost&&!data.from)netConnections.forEach(other=>{if(other!==conn&&other.open)try{other.send({...data,from:conn.peer})}catch(_){}});}
  });
  conn.on('close',()=>{netConnections.delete(conn.peer);removeRemoteCar(conn.peer);setNetStatus('A driver disconnected.');});
  conn.on('error',()=>{netConnections.delete(conn.peer);removeRemoteCar(conn.peer);setNetStatus('Connection error.');});
