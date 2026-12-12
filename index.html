@@ -115,7 +115,7 @@ if(!Array.isArray(unlockedTracks))unlockedTracks=['bahrain'];
 if(!unlockedTracks.includes('bahrain'))unlockedTracks.unshift('bahrain');
 let trackRecords=JSON.parse(localStorage.getItem('sfrTrackRecords')||'{}');
 let freeRoam=false,visitTime=0,portalGroup=null,portalTarget=null,portalPosition=null,portalAngle=0,selectedMusicUrl=null;
-let cityGroup=null,cityBuildings=[],cityBlocks=new Map(),freeX=0,freeZ=0,freeHeading=0,onTrackVisit=false,peer=null,roomHost=false,multiplayerRequested=false,netConnections=new Map(),remoteCars=new Map(),netSendClock=0,nitro=100,nitroLight=null,paused=false,cameraMode=0,mapCtx=null,playerName=localStorage.getItem('sfrPlayerName')||'Sasha',playerAvatar=localStorage.getItem('sfrPlayerAvatar')||'🏎️';
+let cityGroup=null,trackGroup=null,cityBuildings=[],cityBlocks=new Map(),freeX=0,freeZ=0,freeHeading=0,onTrackVisit=false,peer=null,roomHost=false,multiplayerRequested=false,netConnections=new Map(),remoteCars=new Map(),netSendClock=0,nitro=100,nitroLight=null,paused=false,cameraMode=0,mapCtx=null,playerName=localStorage.getItem('sfrPlayerName')||'Sasha',playerAvatar=localStorage.getItem('sfrPlayerAvatar')||'🏎️';
 const botNames=['NOVA','APEX','BOLT','VORTEX'],botAvatars=['🦈','🐉','🦅','🐍'];
 const regularTrackIds=Object.keys(TRACKS).filter(id=>id!=='final');
 function finalUnlocked(){return regularTrackIds.every(id=>Number(trackRecords[id])>0);}
@@ -139,6 +139,25 @@ function init(){
   for(const side of [-1,1]){
    const sx=new THREE.Mesh(new THREE.BoxGeometry(3,.18,3200),sidewalkMat);sx.position.set(lane+side*(roadWidth/2+1.7),.09,0);cityGroup.add(sx);
    const sz=new THREE.Mesh(new THREE.BoxGeometry(3200,.18,3),sidewalkMat);sz.position.set(0,.09,lane+side*(roadWidth/2+1.7));cityGroup.add(sz);
+  }
+ }
+ // Clear lane markings: broken white lane dividers on every street and avenue.
+ const dashGeoCity=new THREE.BoxGeometry(.22,.035,5.2),dashMatCity=new THREE.MeshStandardMaterial({color:0xe8e8df,roughness:.85});
+ const cityDashes=new THREE.InstancedMesh(dashGeoCity,dashMatCity,9000),markDummy=new THREE.Object3D();let dashCount=0;
+ for(let lane=-1500;lane<=1500;lane+=100){
+  for(let along=-1580;along<=1580;along+=18){
+   if(dashCount+2>9000)break;
+   markDummy.position.set(lane,.075,along);markDummy.rotation.set(0,0,0);markDummy.scale.set(1,1,1);markDummy.updateMatrix();cityDashes.setMatrixAt(dashCount++,markDummy.matrix);
+   markDummy.position.set(along,.076,lane);markDummy.rotation.set(0,Math.PI/2,0);markDummy.updateMatrix();cityDashes.setMatrixAt(dashCount++,markDummy.matrix);
+  }
+ }
+ cityDashes.count=dashCount;cityDashes.instanceMatrix.needsUpdate=true;cityGroup.add(cityDashes);
+ // Zebra crossings at the larger avenue intersections.
+ const crossingMat=new THREE.MeshStandardMaterial({color:0xd9dedf,roughness:.9});
+ for(let x=-1500;x<=1500;x+=500)for(let z=-1500;z<=1500;z+=500){
+  for(let k=-4;k<=4;k++){
+   const a=new THREE.Mesh(new THREE.BoxGeometry(1.1,.045,8),crossingMat);a.position.set(x+k*2.2,.08,z+18);cityGroup.add(a);
+   const b=new THREE.Mesh(new THREE.BoxGeometry(8,.045,1.1),crossingMat);b.position.set(x+18,.081,z+k*2.2);cityGroup.add(b);
   }
  }
  const towerGeo=new THREE.BoxGeometry(1,1,1),windowGeo=new THREE.BoxGeometry(1,1,1);
@@ -174,43 +193,45 @@ function init(){
  }
  poleMesh.count=lampCount;headMesh.count=lampCount;poleMesh.instanceMatrix.needsUpdate=true;headMesh.instanceMatrix.needsUpdate=true;cityGroup.add(poleMesh,headMesh);
  cityGroup.visible=false;scene.add(cityGroup);
+ // Circuit-only scenery is isolated so city free roam never shows a random race track.
+ trackGroup=new THREE.Group();
  // Asphalt ribbon follows the selected circuit centreline.
  const verts=[],inds=[];const n=720;
  for(let i=0;i<=n;i++){let t=i/n*TAU;for(let side of [-1,1]){const p=pos(t,side*ROAD/2);verts.push(p.x,.02,p.z)}}
  for(let i=0;i<n;i++){let k=i*2;inds.push(k,k+1,k+2,k+1,k+3,k+2)}
  let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(inds);g.computeVertexNormals();
- let road=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x30343a,roughness:.92,side:THREE.DoubleSide}));road.receiveShadow=true;scene.add(road);
+ let road=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x30343a,roughness:.92,side:THREE.DoubleSide}));road.receiveShadow=true;trackGroup.add(road);
  // kerbs, barriers, dashed centre markers
  for(let t=0;t<TAU;t+=.035){
-  for(let side of [-1,1]){const p=pos(t,side*(ROAD/2+1));let curb=new THREE.Mesh(new THREE.BoxGeometry(1.2,.18,1.1),new THREE.MeshStandardMaterial({color:Math.floor(t/.035)%2?0xffffff:0xe52c40}));curb.position.set(p.x,.12,p.z);curb.rotation.y=tangent(t);scene.add(curb)}
+  for(let side of [-1,1]){const p=pos(t,side*(ROAD/2+1));let curb=new THREE.Mesh(new THREE.BoxGeometry(1.2,.18,1.1),new THREE.MeshStandardMaterial({color:Math.floor(t/.035)%2?0xffffff:0xe52c40}));curb.position.set(p.x,.12,p.z);curb.rotation.y=tangent(t);trackGroup.add(curb)}
  }
  // Vegetation is kept away from run-off and sight lines.
  const treeTrunk=new THREE.MeshStandardMaterial({color:0x725036}),treeLeaf=new THREE.MeshStandardMaterial({color:0x1e6037});
- for(let i=0;i<32;i++){let t=i/32*TAU,p=pos(t,ROAD/2+37),x=p.x,z=p.z;let tree=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3,7),treeTrunk);trunk.position.y=1.5;tree.add(trunk);let crown=new THREE.Mesh(new THREE.ConeGeometry(2.4,6,8),treeLeaf);crown.position.y=5;tree.add(crown);tree.position.set(x,0,z);scene.add(tree)}
+ for(let i=0;i<32;i++){let t=i/32*TAU,p=pos(t,ROAD/2+37),x=p.x,z=p.z;let tree=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,3,7),treeTrunk);trunk.position.y=1.5;tree.add(trunk);let crown=new THREE.Mesh(new THREE.ConeGeometry(2.4,6,8),treeLeaf);crown.position.y=5;tree.add(crown);tree.position.set(x,0,z);trackGroup.add(tree)}
  // Trackside centre-line dashes and distance boards.
  const metalMast=new THREE.MeshStandardMaterial({color:0x56616a,metalness:.65,roughness:.35});
  const dashGeo=new THREE.BoxGeometry(.22,.035,3.2),dashMat=new THREE.MeshStandardMaterial({color:0xe6e8e6,roughness:.8});
  const dashes=new THREE.InstancedMesh(dashGeo,dashMat,180),dummy=new THREE.Object3D();
- for(let i=0;i<180;i++){const t=i/180*TAU,p=pos(t);dummy.position.set(p.x,.055,p.z);dummy.rotation.set(0,tangent(t),0);dummy.updateMatrix();dashes.setMatrixAt(i,dummy.matrix)}scene.add(dashes);
+ for(let i=0;i<180;i++){const t=i/180*TAU,p=pos(t);dummy.position.set(p.x,.055,p.z);dummy.rotation.set(0,tangent(t),0);dummy.updateMatrix();dashes.setMatrixAt(i,dummy.matrix)}trackGroup.add(dashes);
  // Continuous safety barriers, built as instances to keep rendering efficient.
  const barrierGeo=new THREE.BoxGeometry(5.2,1.05,.55),barrierMat=new THREE.MeshStandardMaterial({color:0xd8dce0,roughness:.72});
  const barriers=new THREE.InstancedMesh(barrierGeo,barrierMat,180);
- for(let i=0;i<180;i++){const t=i/180*TAU,p=pos(t,ROAD/2+7.0);dummy.position.set(p.x,.55,p.z);dummy.rotation.set(0,tangent(t),0);dummy.updateMatrix();barriers.setMatrixAt(i,dummy.matrix)}scene.add(barriers);
+ for(let i=0;i<180;i++){const t=i/180*TAU,p=pos(t,ROAD/2+7.0);dummy.position.set(p.x,.55,p.z);dummy.rotation.set(0,tangent(t),0);dummy.updateMatrix();barriers.setMatrixAt(i,dummy.matrix)}trackGroup.add(barriers);
  // Grandstand with visible seating tiers and a cantilever roof.
  const stand=new THREE.Group(),standBase=new THREE.Mesh(new THREE.BoxGeometry(82,5,17),new THREE.MeshStandardMaterial({color:0x66717a,roughness:.85}));standBase.position.set(0,2.5,130);stand.add(standBase);
  for(let row=0;row<7;row++){const seat=new THREE.Mesh(new THREE.BoxGeometry(78,.65,1.65),new THREE.MeshStandardMaterial({color:row%2?0x244b70:0xc13a42,roughness:.8}));seat.position.set(0,5+row*.85,124+row*1.75);stand.add(seat)}
  const roof=new THREE.Mesh(new THREE.BoxGeometry(88,.8,21),new THREE.MeshStandardMaterial({color:0x252d35,metalness:.35,roughness:.5}));roof.position.set(0,12.2,131);stand.add(roof);
- const fascia=new THREE.Mesh(new THREE.BoxGeometry(84,1.5,.65),new THREE.MeshStandardMaterial({color:0xe9edf0,roughness:.55}));fascia.position.set(0,10.8,120);stand.add(fascia);scene.add(stand);
+ const fascia=new THREE.Mesh(new THREE.BoxGeometry(84,1.5,.65),new THREE.MeshStandardMaterial({color:0xe9edf0,roughness:.55}));fascia.position.set(0,10.8,120);stand.add(fascia);trackGroup.add(stand);
  // Pit and paddock building on the opposite straight.
  const pit=new THREE.Group(),pitMat=new THREE.MeshStandardMaterial({color:0xb9c4cc,roughness:.7}),glass=new THREE.MeshStandardMaterial({color:0x243e50,metalness:.35,roughness:.22});
  const pitBody=new THREE.Mesh(new THREE.BoxGeometry(96,9,15),pitMat);pitBody.position.set(0,4.5,-126);pit.add(pitBody);
  const pitWindows=new THREE.Mesh(new THREE.BoxGeometry(88,3.2,.18),glass);pitWindows.position.set(0,6.2,-118.4);pit.add(pitWindows);
- const pitRoof=new THREE.Mesh(new THREE.BoxGeometry(100,.8,18),new THREE.MeshStandardMaterial({color:0x303b45,metalness:.25,roughness:.6}));pitRoof.position.set(0,9.4,-126);pit.add(pitRoof);scene.add(pit);
+ const pitRoof=new THREE.Mesh(new THREE.BoxGeometry(100,.8,18),new THREE.MeshStandardMaterial({color:0x303b45,metalness:.25,roughness:.6}));pitRoof.position.set(0,9.4,-126);pit.add(pitRoof);trackGroup.add(pit);
  // Trackside floodlight masts.
- for(let i=0;i<8;i++){const t=i/8*TAU,p=pos(t,ROAD/2+15),mast=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,13,8),metalMast);pole.position.y=6.5;mast.add(pole);const lamp=new THREE.Mesh(new THREE.BoxGeometry(2.8,.35,.8),new THREE.MeshStandardMaterial({color:0xdce7f0,emissive:0x26313b}));lamp.position.set(0,13,0);mast.add(lamp);mast.position.set(p.x,0,p.z);scene.add(mast)}
+ for(let i=0;i<8;i++){const t=i/8*TAU,p=pos(t,ROAD/2+15),mast=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,13,8),metalMast);pole.position.y=6.5;mast.add(pole);const lamp=new THREE.Mesh(new THREE.BoxGeometry(2.8,.35,.8),new THREE.MeshStandardMaterial({color:0xdce7f0,emissive:0x26313b}));lamp.position.set(0,13,0);mast.add(lamp);mast.position.set(p.x,0,p.z);trackGroup.add(mast)}
  // A mysterious portal appears at a random point along the road in free-roam mode.
  portalTarget=Object.keys(TRACKS).filter(id=>id!=='final'&&id!==currentTrack&&!unlockedTracks.includes(id));
- if(portalTarget.length){portalTarget=portalTarget[Math.floor(Math.random()*portalTarget.length)];portalAngle=Math.random()*TAU;portalPosition=pos(portalAngle,0);
+ if(portalTarget.length){portalTarget=portalTarget[Math.floor(Math.random()*portalTarget.length)];portalAngle=Math.random()*TAU;const portalLane=(Math.floor(Math.random()*27)-13)*100;const portalAlong=(Math.floor(Math.random()*27)-13)*100;portalPosition=Math.random()<.5?{x:portalLane,z:portalAlong}:{x:portalAlong,z:portalLane};
   portalGroup=new THREE.Group();
   const ring=new THREE.Mesh(new THREE.TorusGeometry(4.2,.42,16,64),new THREE.MeshStandardMaterial({color:0x55eaff,emissive:0x087caa,emissiveIntensity:2.1,metalness:.35,roughness:.2}));
   ring.rotation.y=Math.PI/2;portalGroup.add(ring);
@@ -220,7 +241,8 @@ function init(){
   portalGroup.position.set(portalPosition.x,4.4,portalPosition.z);scene.add(portalGroup);
  }
  // start/finish line
- const line=new THREE.Mesh(new THREE.BoxGeometry(1,.05,ROAD),new THREE.MeshStandardMaterial({color:0xffffff}));const startPos=pos(0);line.position.set(startPos.x,.08,startPos.z);line.rotation.y=tangent(0)+85*Math.PI/180;scene.add(line);
+ const line=new THREE.Mesh(new THREE.BoxGeometry(1,.05,ROAD),new THREE.MeshStandardMaterial({color:0xffffff}));const startPos=pos(0);line.position.set(startPos.x,.08,startPos.z);line.rotation.y=tangent(0)+85*Math.PI/180;trackGroup.add(line);
+ scene.add(trackGroup);
  player=makeCar(0xff243f);scene.add(player);setCarName(player,playerName,playerAvatar);nitroLight=new THREE.PointLight(0x21dfff,0,15);nitroLight.position.set(0,.8,3.4);player.add(nitroLight);mapCtx=$('miniMap').getContext('2d');
  const colors=[0x16a6ff,0xffd32a,0xeeeeee,0x9b59ff],lanes=[-3.2,3.2,-1.6,1.6];ai=colors.map((c,i)=>{let o=makeCar(c);scene.add(o);setCarName(o,botNames[i],botAvatars[i]);return {obj:o,name:botNames[i],isBoss:currentTrack==='final'&&i===0,t:0,speed:0,targetSpeed:0,lane:lanes[i],baseLane:lanes[i],laneTarget:lanes[i],skill:.91+i*.025,progress:0,hitCooldown:0}});
  window.addEventListener('resize',resize);resize();animate();
@@ -299,7 +321,7 @@ function updateAudio(){
 }
 function begin(){
  saveProfile();saveProgress();stopVictoryMusic();initAudio();$('position').textContent='P5 / 5';$('sector').textContent=track.name.toUpperCase();mode=$('mode').value;freeRoam=mode==='free';visitTime=0;onTrackVisit=false;const arrival=localStorage.getItem('sfrArrivalAngle');if(freeRoam&&arrival!==null){angle=Number(arrival);const arrivalPos=pos(angle,0);freeX=arrivalPos.x;freeZ=arrivalPos.z;freeHeading=tangent(angle);onTrackVisit=true;localStorage.removeItem('sfrArrivalAngle');}else{freeX=0;freeZ=0;freeHeading=0;}totalLaps=Number($('laps').value);$('modeLabel').textContent=freeRoam?'FREE ROAM':mode==='career'?'CHAMPIONSHIP':'QUICK RACE';$('overlay').style.display='none';result.style.display='none';
- speed=0;nitro=100;paused=false;$('pauseScreen').style.display='none';$('nitroValue').textContent='100%';$('nitroFill').style.width='100%';$('raceProgressFill').style.width='0%';lap=1;elapsed=0;if(!onTrackVisit)angle=0;lateral=0;lateralVelocity=0;steer=0;racePosition=5;completedLaps=0;lapStartedAt=0;bestLap=Infinity;lastLap=0;tyreWear=0;collisionFlash=0;$('wearValue').textContent='100%';$('wearFill').style.width='0%';$('lapTime').textContent='LAP 00:00.0 · BEST --:--.-';started=freeRoam;running=true;raceStart=performance.now();const difficulty=$('difficulty').value,skillFactor=difficulty==='easy' ? .82 : difficulty==='hard' ? 1.12 : difficulty==='ultra' ? 1.48 : 1;ai.forEach((a,i)=>{a.skill=(.91+i*.025)*skillFactor;a.t=-(i+1)*.075;a.speed=34+i*1.4;a.progress=a.t;a.hitCooldown=0;a.obj.visible=!freeRoam;updateCar(a.obj,a.t,a.lane)});updateCar(player,angle,0);$('message').textContent=freeRoam?'CITY FREE DRIVE · FIND THE PORTAL':'GET READY';$('message').style.display='block';$('lights').style.display=freeRoam?'none':'flex';$('garageButton').style.display=freeRoam?'block':'none';$('cityLabel').style.display=freeRoam?'block':'none';if(cityGroup)cityGroup.visible=freeRoam;if(portalGroup)portalGroup.visible=freeRoam;
+ speed=0;nitro=100;paused=false;$('pauseScreen').style.display='none';$('nitroValue').textContent='100%';$('nitroFill').style.width='100%';$('raceProgressFill').style.width='0%';lap=1;elapsed=0;if(!onTrackVisit)angle=0;lateral=0;lateralVelocity=0;steer=0;racePosition=5;completedLaps=0;lapStartedAt=0;bestLap=Infinity;lastLap=0;tyreWear=0;collisionFlash=0;$('wearValue').textContent='100%';$('wearFill').style.width='0%';$('lapTime').textContent='LAP 00:00.0 · BEST --:--.-';started=freeRoam;running=true;raceStart=performance.now();const difficulty=$('difficulty').value,skillFactor=difficulty==='easy' ? .82 : difficulty==='hard' ? 1.12 : difficulty==='ultra' ? 1.48 : 1;ai.forEach((a,i)=>{a.skill=(.91+i*.025)*skillFactor;a.t=-(i+1)*.075;a.speed=34+i*1.4;a.progress=a.t;a.hitCooldown=0;a.obj.visible=!freeRoam;updateCar(a.obj,a.t,a.lane)});updateCar(player,angle,0);$('message').textContent=freeRoam?'CITY FREE DRIVE · FIND THE PORTAL':'GET READY';$('message').style.display='block';$('lights').style.display=freeRoam?'none':'flex';$('garageButton').style.display=freeRoam?'block':'none';$('cityLabel').style.display=freeRoam?'block':'none';if(cityGroup)cityGroup.visible=freeRoam;if(trackGroup)trackGroup.visible=!freeRoam||onTrackVisit;if(portalGroup)portalGroup.visible=freeRoam;
 }
 function countdown(){let sec=(performance.now()-raceStart)/1000;if(sec<1){$('message').textContent='';$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<1))}else if(sec<2){$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<2))}else if(sec<3){$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<5))}else if(sec<3.7){$('message').textContent='';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))}else if(!started){started=true;$('message').textContent='GO!';setTimeout(()=>{$('message').style.display='none'},900)}}
 function finish(){running=false;$('message').style.display='none';keys={};releaseAllTouches();const standings=[{name:playerName,avatar:playerAvatar,progress:angle,isPlayer:true},...ai.map(a=>({name:a.name,avatar:botAvatars[botNames.indexOf(a.name)]||'🏁',progress:a.progress}))].sort((a,b)=>b.progress-a.progress);let place=standings.findIndex(x=>x.isPlayer)+1;let won=place===1;if(audioCtx&&engineGain){const now=audioCtx.currentTime;engineOsc.frequency.setTargetAtTime(24,now,.65);engineHarmonic.frequency.setTargetAtTime(35,now,.8);engineGain.gain.setTargetAtTime(.0001,now,1.8);engineHarmonicGain.gain.setTargetAtTime(.0001,now,1.8);squealGain.gain.setTargetAtTime(.0001,now,.12);}
