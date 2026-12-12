@@ -124,7 +124,7 @@ function makeCar(color){
  return group;
 }
 function pos(t,offset=0){const x=A*Math.cos(t),z=B*Math.sin(t),nx=Math.cos(t)/A,nz=Math.sin(t)/B,l=Math.hypot(nx,nz);return {x:x+offset*nx/l,z:z+offset*nz/l}}
-function tangent(t){return Math.atan2(-B*Math.cos(t),A*Math.sin(t))}
+function tangent(t){return Math.atan2(A*Math.sin(t),-B*Math.cos(t))}
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 function updateCar(o,t,offset=0,yaw=0){let p=pos(t,offset);o.position.set(p.x,0,p.z);o.rotation.y=tangent(t)+yaw;if(o.userData.frontWheels)o.userData.frontWheels.forEach(w=>w.rotation.y=yaw*.8)}
 function begin(){
@@ -142,10 +142,10 @@ function animate(){
  const steerInput=right-left;
  // Longitudinal dynamics: acceleration, engine braking, aerodynamic drag and braking.
  const offTrack=Math.abs(lateral)>ROAD*.5-1.0;
- const grip=offTrack?.48:1.0;
+ const grip=offTrack ? 0.48 : 1.0;
  speed+=throttle*(8.8*(1-speed/102))*dt;
  speed-=brake*20*dt;
- speed-=((.20+speed*.012)+(hand?5.5:0))*dt;
+ speed-=((.20+speed*.012)+(hand?5.5:0)+(offTrack?2.8:0))*dt;
  speed=Math.max(0,Math.min(96,speed));
  // Lateral tyre force builds with steering and fades naturally when grip is lost.
  const lateralAccel=steerInput*(2.0+speed*.105)*grip;
