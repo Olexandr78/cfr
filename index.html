@@ -34,6 +34,7 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
 .albumCard{background:#102337;border:1px solid #ffffff25;border-radius:14px;padding:14px;min-height:155px}
 .albumCard strong{display:block;margin:8px 0 4px}.albumCard small{color:#a8bed0;line-height:1.6}
 .trackSketch{height:55px;border:1px dashed #7891a5;border-radius:8px;display:grid;place-items:center;color:#ff5267;font-size:23px;letter-spacing:4px}
+#cityLabel{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:2;background:#081522dd;border:1px solid #ffffff35;border-radius:20px;padding:7px 13px;font-size:11px;font-weight:900;letter-spacing:1px;display:none}
 #garageButton{position:fixed;right:14px;bottom:14px;z-index:4;display:none;background:#14283a;border-color:#ffffff66}
 #portalHint{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);padding:9px 15px;border-radius:20px;background:#081522e8;border:1px solid #62eaff88;color:#baf7ff;font-weight:800;display:none;z-index:3;text-align:center}
 #rulesBox{max-width:760px;margin:18px auto;color:#c6d6e4;line-height:1.55}
@@ -62,14 +63,16 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
  <div id="careerInfo">Career: win races, earn championship points and save your progress in this browser.</div>
  <div class="menuExtra"><button id="mapButton">🗺 TRACK MAP</button><button id="trophyButton">🏆 TROPHY ALBUM</button><button id="rulesButton">📘 RACE RULES</button></div>
  <div class="row"><label style="font-size:12px;color:#a9bfd0">Victory music (choose an audio file):<br><input id="musicFile" type="file" accept="audio/*"></label></div>
+ <div style="border:1px solid #ffffff22;border-radius:12px;padding:12px;margin:12px 0;background:#091725"><b>🌐 ONLINE FREE DRIVE</b><div class="row"><button id="hostRoom">CREATE ROOM</button><input id="roomCode" placeholder="Room code" maxlength="40" style="min-width:100px;flex:1;background:#172c3e;color:white;border:1px solid #ffffff35;border-radius:10px;padding:10px"><button id="joinRoom">JOIN</button></div><small id="netStatus" style="color:#9db2c8">Single-player free drive · multiplayer requires internet</small></div>
  <button class="primary" id="start">START RACE →</button>
  <p style="color:#8298ad;font-size:11px;margin:18px 0 0">Prototype 0.1 · Fictional teams and cars · Three.js</p>
  </div></div>
 <div id="result"><div class="panel"><h1 id="resultTitle">FINISH!</h1><div id="winnerAvatar" class="robotAvatar" aria-label="Assistant robot avatar">🤖</div><p id="resultText"></p><button class="primary" id="again">BACK TO GARAGE</button></div></div>
-<div id="portalHint">ПОРТАЛ НАЙДЕН — ЗАЕЗЖАЙ В НЕГО!</div><button id="garageButton">↩ GARAGE</button>
+<div id="portalHint">ПОРТАЛ НАЙДЕН — ЗАЕЗЖАЙ В НЕГО!</div><div id="cityLabel">🏙 METROPOLIS FREE DRIVE</div><button id="garageButton">↩ GARAGE</button>
 <div id="library"><div class="libraryHead"><h2 id="libraryTitle">TRACK MAP</h2><button id="closeLibrary">← BACK</button></div><div id="libraryContent"></div></div>
 <audio id="victoryMusic" preload="auto"></audio>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (()=>{
 const root=document.getElementById('game'), overlay=document.getElementById('overlay'), result=document.getElementById('result');
@@ -108,6 +111,7 @@ if(!Array.isArray(unlockedTracks))unlockedTracks=['bahrain'];
 if(!unlockedTracks.includes('bahrain'))unlockedTracks.unshift('bahrain');
 let trackRecords=JSON.parse(localStorage.getItem('sfrTrackRecords')||'{}');
 let freeRoam=false,visitTime=0,portalGroup=null,portalTarget=null,portalPosition=null,portalAngle=0,selectedMusicUrl=null;
+let cityGroup=null,peer=null,roomHost=false,multiplayerRequested=false,netConnections=new Map(),remoteCars=new Map(),netSendClock=0;
 let currentTrack=localStorage.getItem('sfrTrack')||'bahrain';
 if(!TRACKS[currentTrack])currentTrack='bahrain';
 let track=TRACKS[currentTrack];
@@ -118,6 +122,26 @@ function init(){
  scene.add(new THREE.HemisphereLight(0xdceeff,0x35432d,1.55));
  const sun=new THREE.DirectionalLight(0xfff1d8,2.6);sun.position.set(-180,240,120);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),new THREE.MeshStandardMaterial({color:0x456d48,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+ // Procedural metropolitan district: avenues, sidewalks, streetlights and varied skyline blocks.
+ cityGroup=new THREE.Group();const roadMat=new THREE.MeshStandardMaterial({color:0x202a34,roughness:.94}),sidewalkMat=new THREE.MeshStandardMaterial({color:0x89939a,roughness:1}),windowMats=[0x294c63,0x315b70,0x3e5268,0x59606b].map(c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.28,roughness:.4}));
+ for(let lane=-300;lane<=300;lane+=75){
+  const avenueX=new THREE.Mesh(new THREE.BoxGeometry(12,.04,640),roadMat);avenueX.position.set(lane,.005,0);cityGroup.add(avenueX);
+  const avenueZ=new THREE.Mesh(new THREE.BoxGeometry(640,.04,12),roadMat);avenueZ.position.set(0,.006,lane);cityGroup.add(avenueZ);
+  for(let side of [-1,1]){const sidewalk=new THREE.Mesh(new THREE.BoxGeometry(2,.16,640),sidewalkMat);sidewalk.position.set(lane+side*7,.08,0);cityGroup.add(sidewalk);const sidewalk2=new THREE.Mesh(new THREE.BoxGeometry(640,.16,2),sidewalkMat);sidewalk2.position.set(0,.08,lane+side*7);cityGroup.add(sidewalk2);}
+ }
+ let buildingIndex=0;
+ for(let x=-270;x<=270;x+=37)for(let z=-270;z<=270;z+=37){
+  const nearTrack=Math.hypot(x,z)<130 || Math.abs(x)<95&&Math.abs(z)<155;
+  if(nearTrack||Math.abs(x%75)<15||Math.abs(z%75)<15)continue;
+  const w=18+(buildingIndex%4)*2,d=17+((buildingIndex*3)%5)*2,h=18+((buildingIndex*17)%9)*7;
+  const b=new THREE.Group(),base=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:[0x596875,0x6d7780,0x3c5365,0x8a8174][buildingIndex%4],roughness:.8}));base.position.y=h/2;b.add(base);
+  const band=new THREE.Mesh(new THREE.BoxGeometry(w+.2,1.2,d+.2),windowMats[buildingIndex%windowMats.length]);band.position.y=h*.58;b.add(band);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.55,1.4,d*.55),new THREE.MeshStandardMaterial({color:0x26323b,metalness:.3,roughness:.6}));roof.position.y=h+.7;b.add(roof);
+  b.position.set(x,0,z);cityGroup.add(b);buildingIndex++;
+ }
+ const lampMat=new THREE.MeshStandardMaterial({color:0x28343d,metalness:.6}),lampGlow=new THREE.MeshStandardMaterial({color:0xffe4a3,emissive:0xffbd62,emissiveIntensity:1.5});
+ for(let x=-300;x<=300;x+=75)for(let z=-300;z<=300;z+=75){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,8,7),lampMat);pole.position.set(x+9,4,z+9);cityGroup.add(pole);const head=new THREE.Mesh(new THREE.SphereGeometry(.45,8,6),lampGlow);head.position.set(x+9,8,z+9);cityGroup.add(head);}
+ cityGroup.visible=false;scene.add(cityGroup);
  // Asphalt ribbon follows the selected circuit centreline.
  const verts=[],inds=[];const n=720;
  for(let i=0;i<=n;i++){let t=i/n*TAU;for(let side of [-1,1]){const p=pos(t,side*ROAD/2);verts.push(p.x,.02,p.z)}}
@@ -242,7 +266,7 @@ function updateAudio(){
 }
 function begin(){
  initAudio();$('position').textContent='P5 / 5';$('sector').textContent=track.name.toUpperCase();mode=$('mode').value;freeRoam=mode==='free';visitTime=0;totalLaps=Number($('laps').value);$('modeLabel').textContent=freeRoam?'FREE ROAM':mode==='career'?'CHAMPIONSHIP':'QUICK RACE';$('overlay').style.display='none';result.style.display='none';
- speed=0;lap=1;elapsed=0;angle=0;lateral=0;lateralVelocity=0;steer=0;racePosition=5;completedLaps=0;lapStartedAt=0;bestLap=Infinity;lastLap=0;tyreWear=0;collisionFlash=0;$('wearValue').textContent='100%';$('wearFill').style.width='0%';$('lapTime').textContent='LAP 00:00.0 · BEST --:--.-';started=freeRoam;running=true;raceStart=performance.now();const difficulty=$('difficulty').value,skillFactor=difficulty==='easy' ? .82 : difficulty==='hard' ? 1.12 : 1;ai.forEach((a,i)=>{a.skill=(.91+i*.025)*skillFactor;a.t=-(i+1)*.075;a.speed=34+i*1.4;a.progress=a.t;a.hitCooldown=0;a.obj.visible=!freeRoam;updateCar(a.obj,a.t,a.lane)});updateCar(player,angle,0);$('message').textContent=freeRoam?'FREE DRIVE · FIND THE PORTAL':'GET READY';$('message').style.display='block';$('lights').style.display=freeRoam?'none':'flex';$('garageButton').style.display=freeRoam?'block':'none';if(portalGroup)portalGroup.visible=freeRoam;
+ speed=0;lap=1;elapsed=0;angle=0;lateral=0;lateralVelocity=0;steer=0;racePosition=5;completedLaps=0;lapStartedAt=0;bestLap=Infinity;lastLap=0;tyreWear=0;collisionFlash=0;$('wearValue').textContent='100%';$('wearFill').style.width='0%';$('lapTime').textContent='LAP 00:00.0 · BEST --:--.-';started=freeRoam;running=true;raceStart=performance.now();const difficulty=$('difficulty').value,skillFactor=difficulty==='easy' ? .82 : difficulty==='hard' ? 1.12 : 1;ai.forEach((a,i)=>{a.skill=(.91+i*.025)*skillFactor;a.t=-(i+1)*.075;a.speed=34+i*1.4;a.progress=a.t;a.hitCooldown=0;a.obj.visible=!freeRoam;updateCar(a.obj,a.t,a.lane)});updateCar(player,angle,0);$('message').textContent=freeRoam?'CITY FREE DRIVE · FIND THE PORTAL':'GET READY';$('message').style.display='block';$('lights').style.display=freeRoam?'none':'flex';$('garageButton').style.display=freeRoam?'block':'none';$('cityLabel').style.display=freeRoam?'block':'none';if(cityGroup)cityGroup.visible=freeRoam;if(portalGroup)portalGroup.visible=freeRoam;
 }
 function countdown(){let sec=(performance.now()-raceStart)/1000;if(sec<1){$('message').textContent='';$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<1))}else if(sec<2){$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<2))}else if(sec<3){$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<5))}else if(sec<3.7){$('message').textContent='';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))}else if(!started){started=true;$('message').textContent='GO!';setTimeout(()=>{$('message').style.display='none'},900)}}
 function finish(){running=false;$('message').style.display='none';let place=1+ai.filter(a=>a.progress>angle).length;let won=place===1;
@@ -312,6 +336,9 @@ function animate(){
  if(!freeRoam&&crossed>completedLaps){completedLaps=crossed;lastLap=elapsed-lapStartedAt;lapStartedAt=elapsed;bestLap=Math.min(bestLap,lastLap);$('lapTime').textContent='LAST '+fmt(lastLap)+' · BEST '+fmt(bestLap);if(completedLaps<totalLaps){$('message').textContent='LAP '+(completedLaps+1);$('message').style.display='block';setTimeout(()=>{if(running)$('message').style.display='none'},800)}}
  if(!freeRoam){lap=Math.min(totalLaps,completedLaps+1);$('lap').textContent=Math.min(totalLaps,completedLaps===totalLaps?totalLaps:lap)+'/'+totalLaps;}
  if(!freeRoam&&completedLaps>=totalLaps)finish();
+ // Multiplayer: exchange compact car snapshots; host relays guest snapshots to every connected driver.
+ if(freeRoam&&netConnections.size){netSendClock+=dt;if(netSendClock>.10){netSendClock=0;const packet={type:'car',track:currentTrack,t:angle,lateral:lateral,speed:speed};netConnections.forEach(conn=>{if(conn.open)try{conn.send(packet)}catch(_){}});}}
+ remoteCars.forEach(remote=>{if(remote.data&&remote.data.track===currentTrack)updateCar(remote.obj,remote.data.t,remote.data.lateral||0);});
  // Tyre rotation and steering articulation are tied to vehicle motion.
  player.userData.allWheels.forEach(w=>w.rotation.x-=speed*dt/.49);
  ai.forEach(a=>a.obj.userData.allWheels.forEach(w=>w.rotation.x-=a.speed*dt/.49));
@@ -333,7 +360,41 @@ $('trackSelect').value=currentTrack;
 [...$('trackSelect').options].forEach(o=>{if(!unlockedTracks.includes(o.value))o.disabled=true;});
 $('trackSelect').onchange=()=>{localStorage.setItem('sfrTrack',$('trackSelect').value);location.reload()};
 $('start').onclick=()=>{localStorage.removeItem('sfrFreeRoam');begin();};
-$('garageButton').onclick=()=>{running=false;freeRoam=false;$('garageButton').style.display='none';$('overlay').style.display='grid';$('lights').style.display='flex';if(portalGroup)portalGroup.visible=false;};
+$('garageButton').onclick=()=>{running=false;freeRoam=false;$('garageButton').style.display='none';$('cityLabel').style.display='none';$('overlay').style.display='grid';$('lights').style.display='flex';if(cityGroup)cityGroup.visible=false;if(portalGroup)portalGroup.visible=false;};
+function setNetStatus(msg){$('netStatus').textContent=msg;}
+function createRemoteCar(id,color){if(remoteCars.has(id))return remoteCars.get(id);const obj=makeCar(color||0x31d6ff);obj.scale.setScalar(.96);scene.add(obj);const r={obj,data:null};remoteCars.set(id,r);return r;}
+function removeRemoteCar(id){const r=remoteCars.get(id);if(r){scene.remove(r.obj);remoteCars.delete(id);}}
+function acceptConnection(conn){
+ netConnections.set(conn.peer,conn);
+ conn.on('open',()=>{setNetStatus('Connected: '+conn.peer);conn.send({type:'hello',track:currentTrack,color:roomHost?0x31d6ff:0xffc247});});
+ conn.on('data',data=>{
+  if(!data||typeof data!=='object')return;
+  if(data.type==='hello'){if(data.track!==currentTrack){setNetStatus('Different track selected. Choose the same track.');conn.close();return;}createRemoteCar(conn.peer,data.color);}
+  if(data.type==='car'&&data.track===currentTrack){const r=createRemoteCar(conn.peer,roomHost?0xffc247:0x31d6ff);r.data=data;if(roomHost)netConnections.forEach(other=>{if(other!==conn&&other.open)try{other.send({...data,from:conn.peer})}catch(_){}});}
+ });
+ conn.on('close',()=>{netConnections.delete(conn.peer);removeRemoteCar(conn.peer);setNetStatus('A driver disconnected.');});
+ conn.on('error',()=>{netConnections.delete(conn.peer);removeRemoteCar(conn.peer);setNetStatus('Connection error.');});
+}
+function closeMultiplayer(){
+ netConnections.forEach(c=>{try{c.close()}catch(_){}});netConnections.clear();remoteCars.forEach(r=>scene.remove(r.obj));remoteCars.clear();if(peer){try{peer.destroy()}catch(_){}peer=null;}multiplayerRequested=false;roomHost=false;
+}
+function createRoom(){
+ if(!window.Peer){setNetStatus('Multiplayer library did not load. Check internet and reload.');return;}
+ closeMultiplayer();roomHost=true;multiplayerRequested=true;const code='sfr-'+Math.random().toString(36).slice(2,8);
+ peer=new Peer(code);
+ setNetStatus('Creating room…');
+ peer.on('open',id=>{$('roomCode').value=id;setNetStatus('Room ready. Share code '+id);});
+ peer.on('connection',acceptConnection);
+ peer.on('error',e=>setNetStatus('Room error: '+(e.type||'network')+'. Try another code.'));
+}
+function joinRoom(){
+ if(!window.Peer){setNetStatus('Multiplayer library did not load. Check internet and reload.');return;}
+ const code=$('roomCode').value.trim();if(!code){setNetStatus('Enter a room code first.');return;}
+ closeMultiplayer();roomHost=false;multiplayerRequested=true;peer=new Peer();
+ peer.on('open',()=>{setNetStatus('Connecting to '+code+'…');const conn=peer.connect(code,{reliable:true});acceptConnection(conn);});
+ peer.on('error',e=>setNetStatus('Connection error: '+(e.type||'network')+'. Check the code.'));
+}
+$('hostRoom').onclick=createRoom;$('joinRoom').onclick=joinRoom;
 $('musicFile').onchange=e=>{const file=e.target.files&&e.target.files[0];if(file){if(selectedMusicUrl)URL.revokeObjectURL(selectedMusicUrl);selectedMusicUrl=URL.createObjectURL(file);$('careerInfo').textContent='Victory music selected: '+file.name;}};
 function openLibrary(kind){
  const box=$('library'),content=$('libraryContent');$('libraryTitle').textContent=kind==='map'?'🗺 WORLD TRACK MAP':kind==='trophies'?'🏆 TROPHY ALBUM':'📘 FORMULA RACING RULES';
