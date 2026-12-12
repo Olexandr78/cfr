@@ -56,7 +56,7 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
 (()=>{
 const root=document.getElementById('game'), overlay=document.getElementById('overlay'), result=document.getElementById('result');
 const $=id=>document.getElementById(id);
-let scene,camera,renderer,player,ai=[],clock=new THREE.Clock(),running=false,started=false,elapsed=0,lap=1,totalLaps=3,angle=0,speed=0,steer=0,lateral=0,lateralVelocity=0,gear=1,mode='quick',keys={},raceStart=0,careerWins=Number(localStorage.getItem('sfrWins')||0),careerPoints=Number(localStorage.getItem('sfrPoints')||0),racePosition=5,completedLaps=0,lapStartedAt=0,bestLap=Infinity,lastLap=0,tyreWear=0,collisionFlash=0,audioCtx=null,engineGain=null,engineOsc=null,engineHarmonic=null,squealGain=null,squealOsc=null,soundEnabled=true;
+let scene,camera,renderer,player,ai=[],clock=new THREE.Clock(),running=false,started=false,elapsed=0,lap=1,totalLaps=3,angle=0,speed=0,steer=0,lateral=0,lateralVelocity=0,gear=1,mode='quick',keys={},raceStart=0,careerWins=Number(localStorage.getItem('sfrWins')||0),careerPoints=Number(localStorage.getItem('sfrPoints')||0),racePosition=5,completedLaps=0,lapStartedAt=0,bestLap=Infinity,lastLap=0,tyreWear=0,collisionFlash=0,audioCtx=null,engineGain=null,engineOsc=null,engineHarmonic=null,engineHarmonicGain=null,squealGain=null,squealOsc=null,soundEnabled=true;
 const A=142,B=92,ROAD=16,TAU=Math.PI*2;
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb9ca);scene.fog=new THREE.Fog(0x9bb9ca,260,760);
@@ -154,9 +154,9 @@ function initAudio(){
  const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;
  if(!audioCtx){
   audioCtx=new AudioContextClass();const master=audioCtx.createGain();master.gain.value=soundEnabled?0.55:0;master.connect(audioCtx.destination);
-  const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=520;filter.Q.value=.7;filter.connect(master);
+  const filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=700;filter.Q.value=.7;filter.connect(master);
   engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=48;engineGain=audioCtx.createGain();engineGain.gain.value=.0001;engineOsc.connect(engineGain);engineGain.connect(filter);engineOsc.start();
-  engineHarmonic=audioCtx.createOscillator();engineHarmonic.type='triangle';engineHarmonic.frequency.value=96;const harmonicGain=audioCtx.createGain();harmonicGain.gain.value=.0001;engineHarmonic.connect(harmonicGain);engineHarmonic.connect(filter);engineHarmonic.start();
+  engineHarmonic=audioCtx.createOscillator();engineHarmonic.type='triangle';engineHarmonic.frequency.value=56;engineHarmonicGain=audioCtx.createGain();engineHarmonicGain.gain.value=.0001;engineHarmonic.connect(engineHarmonicGain);engineHarmonicGain.connect(filter);engineHarmonic.start();
   const squealFilter=audioCtx.createBiquadFilter();squealFilter.type='bandpass';squealFilter.frequency.value=1150;squealFilter.Q.value=3;squealFilter.connect(master);
   squealOsc=audioCtx.createOscillator();squealOsc.type='sine';squealOsc.frequency.value=1150;squealGain=audioCtx.createGain();squealGain.gain.value=.0001;squealOsc.connect(squealGain);squealGain.connect(squealFilter);squealOsc.start();
   audioCtx.masterGain=master;
@@ -166,11 +166,11 @@ function initAudio(){
 function updateAudio(){
  if(!audioCtx||!engineOsc)return;const now=audioCtx.currentTime;
  const rpm=850+speed*92+Math.abs(steer)*110;
- engineOsc.frequency.setTargetAtTime(rpm/60,now,.06);engineHarmonic.frequency.setTargetAtTime(rpm/30,now,.06);
- engineGain.gain.setTargetAtTime(soundEnabled?.045:.0001,now,.08);
+ engineOsc.frequency.setTargetAtTime(rpm/30,now,.06);engineHarmonic.frequency.setTargetAtTime(rpm/15,now,.06);filter.frequency.setTargetAtTime(650+speed*18,now,.1);
+ engineGain.gain.setTargetAtTime(soundEnabled ? .035 : .0001,now,.08);engineHarmonicGain.gain.setTargetAtTime(soundEnabled ? .012 : .0001,now,.08);
  squealOsc.frequency.setTargetAtTime(850+Math.min(900,Math.abs(lateralVelocity)*110),now,.05);
- squealGain.gain.setTargetAtTime(soundEnabled?Math.min(.035,Math.abs(lateralVelocity)*.006+(Math.abs(lateral)>ROAD*.42?.012:0)):.0001,now,.08);
- audioCtx.masterGain.gain.setTargetAtTime(soundEnabled?.55:0,now,.04);
+ squealGain.gain.setTargetAtTime(soundEnabled ? Math.min(.035,Math.abs(lateralVelocity)*.006+(Math.abs(lateral)>ROAD*.42 ? .012 : 0)) : .0001,now,.08);
+ audioCtx.masterGain.gain.setTargetAtTime(soundEnabled ? .55 : 0,now,.04);
 }
 function begin(){
  initAudio();$('position').textContent='P5 / 5';$('sector').textContent='DRY';mode=$('mode').value;totalLaps=Number($('laps').value);$('modeLabel').textContent=mode==='career'?'CHAMPIONSHIP':'QUICK RACE';$('overlay').style.display='none';result.style.display='none';
@@ -253,7 +253,7 @@ function animate(){
  camera.lookAt(lookPos);
  renderer.render(scene,camera);
 }
-$('start').onclick=begin;$('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;$('soundToggle').textContent='SOUND: '+(soundEnabled?'ON':'OFF');if(soundEnabled)initAudio();if(audioCtx)audioCtx.masterGain.gain.setTargetAtTime(soundEnabled?.55:0,audioCtx.currentTime,.04)};$('again').onclick=()=>{result.style.display='none';overlay.style.display='grid';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))};
+$('start').onclick=begin;$('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;$('soundToggle').textContent='SOUND: '+(soundEnabled?'ON':'OFF');if(soundEnabled)initAudio();if(audioCtx)audioCtx.masterGain.gain.setTargetAtTime(soundEnabled ? .55 : 0,audioCtx.currentTime,.04)};$('again').onclick=()=>{result.style.display='none';overlay.style.display='grid';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))};
 $('mode').onchange=()=>{$('careerInfo').textContent=$('mode').value==='career'?`Career progress: ${careerWins} wins · ${careerPoints} points. Results are saved in this browser.`:'Jump straight into a race and fight for the win.'};
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);
 // Multi-touch: track pointer IDs independently, so releasing one finger never releases another button.
