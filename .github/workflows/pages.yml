@@ -23,6 +23,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate embedded JavaScript
+        run: |
+          node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');const a=[...h.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(x=>x[1]).filter(x=>x.trim());if(!a.length)throw Error('No inline JavaScript found');fs.writeFileSync('/tmp/sfr-inline.js',a.join('\\n'));"
+          node --check /tmp/sfr-inline.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
