@@ -27,6 +27,18 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
 @media(pointer:coarse),(max-width:800px){#touch{display:flex}#help{display:none}}
 #result{display:none;position:fixed;inset:0;z-index:4;background:#071018dd;place-items:center;text-align:center}
 #result .panel{width:min(420px,90vw);padding:28px}
+#library{position:fixed;inset:0;z-index:8;background:#06101bf5;display:none;overflow:auto;padding:22px}
+.libraryHead{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1000px;margin:0 auto 18px}
+.libraryHead h2{margin:0;font-size:clamp(25px,5vw,38px)}
+#libraryContent{max-width:1000px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.albumCard{background:#102337;border:1px solid #ffffff25;border-radius:14px;padding:14px;min-height:155px}
+.albumCard strong{display:block;margin:8px 0 4px}.albumCard small{color:#a8bed0;line-height:1.6}
+.trackSketch{height:55px;border:1px dashed #7891a5;border-radius:8px;display:grid;place-items:center;color:#ff5267;font-size:23px;letter-spacing:4px}
+#portalHint{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);padding:9px 15px;border-radius:20px;background:#081522e8;border:1px solid #62eaff88;color:#baf7ff;font-weight:800;display:none;z-index:3;text-align:center}
+#rulesBox{max-width:760px;margin:18px auto;color:#c6d6e4;line-height:1.55}
+.menuExtra{display:flex;gap:8px;flex-wrap:wrap}.menuExtra button{flex:1}
+#musicFile{max-width:100%;font-size:12px;color:#a9bfd0}
+.robotAvatar{width:66px;height:66px;border-radius:18px;background:linear-gradient(145deg,#1b4762,#102235);border:2px solid #61d9ff;display:inline-grid;place-items:center;font-size:38px;box-shadow:0 0 22px #42cfff55;margin:8px}
 </style>
 </head>
 <body>
@@ -45,12 +57,17 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
 <div id="touch"><div class="pad"><button class="touchbtn" data-key="ArrowLeft">◀</button><button class="touchbtn" data-key="ArrowRight">▶</button></div><div class="pad"><button class="touchbtn" data-key="ArrowDown">▼</button><button class="touchbtn" data-key="ArrowUp">▲</button></div></div>
 <div id="overlay"><div id="menu">
  <h1>SASHA <span>FORMULA</span><br>RACING</h1><p class="sub">26 F1 circuits · original stylised layouts · Three.js</p>
- <div class="row"><select id="mode"><option value="quick">Quick Race</option><option value="career">Career Championship</option></select><select id="laps"><option value="3">3 laps</option><option value="5">5 laps</option><option value="10">10 laps</option></select><select id="trackSelect" aria-label="Circuit"><option value="bahrain">Bahrain</option><option value="jeddah">Jeddah</option><option value="melbourne">Australia · Albert Park</option><option value="imola">Imola</option><option value="miami">Miami</option><option value="barcelona">Barcelona-Catalunya</option><option value="monaco">Monaco</option><option value="baku">Baku</option><option value="montreal">Canada · Montréal</option><option value="silverstone">Silverstone</option><option value="spielberg">Austria · Red Bull Ring</option><option value="paulricard">Paul Ricard</option><option value="hungaroring">Hungaroring</option><option value="spa">Spa-Francorchamps</option><option value="zandvoort">Zandvoort</option><option value="monza">Monza</option><option value="singapore">Singapore · Marina Bay</option><option value="suzuka">Suzuka</option><option value="austin">Austin · COTA</option><option value="mexico">Mexico City</option><option value="interlagos">São Paulo · Interlagos</option><option value="yas">Abu Dhabi · Yas Marina</option><option value="shanghai">Shanghai</option><option value="lusail">Qatar · Lusail</option><option value="vegas">Las Vegas</option><option value="madrid">Madrid · Madring</option></select><select id="difficulty"><option value="easy">AI: Easy</option><option value="normal" selected>AI: Normal</option><option value="hard">AI: Hard</option></select></div>
+ <div class="row"><select id="mode"><option value="quick">Quick Race</option><option value="career">Career Championship</option><option value="free">FREE ROAM · Explore</option></select><select id="laps"><option value="3">3 laps</option><option value="5">5 laps</option><option value="10">10 laps</option></select><select id="trackSelect" aria-label="Circuit"><option value="bahrain">Bahrain</option><option value="jeddah">Jeddah</option><option value="melbourne">Australia · Albert Park</option><option value="imola">Imola</option><option value="miami">Miami</option><option value="barcelona">Barcelona-Catalunya</option><option value="monaco">Monaco</option><option value="baku">Baku</option><option value="montreal">Canada · Montréal</option><option value="silverstone">Silverstone</option><option value="spielberg">Austria · Red Bull Ring</option><option value="paulricard">Paul Ricard</option><option value="hungaroring">Hungaroring</option><option value="spa">Spa-Francorchamps</option><option value="zandvoort">Zandvoort</option><option value="monza">Monza</option><option value="singapore">Singapore · Marina Bay</option><option value="suzuka">Suzuka</option><option value="austin">Austin · COTA</option><option value="mexico">Mexico City</option><option value="interlagos">São Paulo · Interlagos</option><option value="yas">Abu Dhabi · Yas Marina</option><option value="shanghai">Shanghai</option><option value="lusail">Qatar · Lusail</option><option value="vegas">Las Vegas</option><option value="madrid">Madrid · Madring</option></select><select id="difficulty"><option value="easy">AI: Easy</option><option value="normal" selected>AI: Normal</option><option value="hard">AI: Hard</option></select></div>
  <div id="careerInfo">Career: win races, earn championship points and save your progress in this browser.</div>
+ <div class="menuExtra"><button id="mapButton">🗺 TRACK MAP</button><button id="trophyButton">🏆 TROPHY ALBUM</button><button id="rulesButton">📘 RACE RULES</button></div>
+ <div class="row"><label style="font-size:12px;color:#a9bfd0">Victory music (choose an audio file):<br><input id="musicFile" type="file" accept="audio/*"></label></div>
  <button class="primary" id="start">START RACE →</button>
  <p style="color:#8298ad;font-size:11px;margin:18px 0 0">Prototype 0.1 · Fictional teams and cars · Three.js</p>
  </div></div>
-<div id="result"><div class="panel"><h1 id="resultTitle">FINISH!</h1><p id="resultText"></p><button class="primary" id="again">BACK TO GARAGE</button></div></div>
+<div id="result"><div class="panel"><h1 id="resultTitle">FINISH!</h1><div id="winnerAvatar" class="robotAvatar" aria-label="Assistant robot avatar">🤖</div><p id="resultText"></p><button class="primary" id="again">BACK TO GARAGE</button></div></div>
+<div id="portalHint">ПОРТАЛ НАЙДЕН — ЗАЕЗЖАЙ В НЕГО!</div>
+<div id="library"><div class="libraryHead"><h2 id="libraryTitle">TRACK MAP</h2><button id="closeLibrary">← BACK</button></div><div id="libraryContent"></div></div>
+<audio id="victoryMusic" preload="auto"></audio>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
@@ -85,6 +102,11 @@ lusail:{name:'Lusail International Circuit',country:'Qatar',a:145,b:92,shape:[.0
 vegas:{name:'Las Vegas Strip Circuit',country:'USA',a:158,b:79,shape:[.14,-.1,.02,.05,.1,-.03]},
 madrid:{name:'Madring',country:'Spain',a:139,b:88,shape:[.12,.08,-.1,-.07,.1,.04]}
 };
+let unlockedTracks=JSON.parse(localStorage.getItem('sfrUnlockedTracks')||'["bahrain"]');
+if(!Array.isArray(unlockedTracks))unlockedTracks=['bahrain'];
+if(!unlockedTracks.includes('bahrain'))unlockedTracks.unshift('bahrain');
+let trackRecords=JSON.parse(localStorage.getItem('sfrTrackRecords')||'{}');
+let freeRoam=false,visitTime=0,portalGroup=null,portalTarget=null,portalPosition=null,portalAngle=0,selectedMusicUrl=null;
 let currentTrack=localStorage.getItem('sfrTrack')||'bahrain';
 if(!TRACKS[currentTrack])currentTrack='bahrain';
 let track=TRACKS[currentTrack];
@@ -129,6 +151,17 @@ function init(){
  const pitRoof=new THREE.Mesh(new THREE.BoxGeometry(100,.8,18),new THREE.MeshStandardMaterial({color:0x303b45,metalness:.25,roughness:.6}));pitRoof.position.set(0,9.4,-126);pit.add(pitRoof);scene.add(pit);
  // Trackside floodlight masts.
  for(let i=0;i<8;i++){const t=i/8*TAU,p=pos(t,ROAD/2+15),mast=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,13,8),metalMast);pole.position.y=6.5;mast.add(pole);const lamp=new THREE.Mesh(new THREE.BoxGeometry(2.8,.35,.8),new THREE.MeshStandardMaterial({color:0xdce7f0,emissive:0x26313b}));lamp.position.set(0,13,0);mast.add(lamp);mast.position.set(p.x,0,p.z);scene.add(mast)}
+ // A mysterious portal appears at a random point along the road in free-roam mode.
+ portalTarget=Object.keys(TRACKS).filter(id=>id!==currentTrack&&!unlockedTracks.includes(id));
+ if(portalTarget.length){portalTarget=portalTarget[Math.floor(Math.random()*portalTarget.length)];portalAngle=Math.random()*TAU;portalPosition=pos(portalAngle,0);
+  portalGroup=new THREE.Group();
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(4.2,.42,16,64),new THREE.MeshStandardMaterial({color:0x55eaff,emissive:0x087caa,emissiveIntensity:2.1,metalness:.35,roughness:.2}));
+  ring.rotation.y=Math.PI/2;portalGroup.add(ring);
+  const inner=new THREE.Mesh(new THREE.CircleGeometry(3.78,48),new THREE.MeshBasicMaterial({color:0x176c9c,transparent:true,opacity:.38,side:THREE.DoubleSide}));
+  inner.rotation.y=Math.PI/2;portalGroup.add(inner);
+  const glow=new THREE.PointLight(0x36dfff,18,34);portalGroup.add(glow);
+  portalGroup.position.set(portalPosition.x,4.4,portalPosition.z);scene.add(portalGroup);
+ }
  // start/finish line
  const line=new THREE.Mesh(new THREE.BoxGeometry(1,.05,ROAD),new THREE.MeshStandardMaterial({color:0xffffff}));const startPos=pos(0);line.position.set(startPos.x,.08,startPos.z);line.rotation.y=tangent(0);scene.add(line);
  player=makeCar(0xff243f);scene.add(player);
@@ -207,16 +240,20 @@ function updateAudio(){
  audioCtx.masterGain.gain.setTargetAtTime(soundEnabled ? .55 : 0,now,.04);
 }
 function begin(){
- initAudio();$('position').textContent='P5 / 5';$('sector').textContent=track.name.toUpperCase();mode=$('mode').value;totalLaps=Number($('laps').value);$('modeLabel').textContent=mode==='career'?'CHAMPIONSHIP':'QUICK RACE';$('overlay').style.display='none';result.style.display='none';
- speed=0;lap=1;elapsed=0;angle=0;lateral=0;lateralVelocity=0;steer=0;racePosition=5;completedLaps=0;lapStartedAt=0;bestLap=Infinity;lastLap=0;tyreWear=0;collisionFlash=0;$('wearValue').textContent='100%';$('wearFill').style.width='0%';$('lapTime').textContent='LAP 00:00.0 · BEST --:--.-';started=false;running=true;raceStart=performance.now();const difficulty=$('difficulty').value,skillFactor=difficulty==='easy' ? .82 : difficulty==='hard' ? 1.12 : 1;ai.forEach((a,i)=>{a.skill=(.91+i*.025)*skillFactor;a.t=-(i+1)*.075;a.speed=34+i*1.4;a.progress=a.t;a.hitCooldown=0;updateCar(a.obj,a.t,a.lane)});updateCar(player,angle,0);$('message').textContent='GET READY';$('message').style.display='block';
+ initAudio();$('position').textContent='P5 / 5';$('sector').textContent=track.name.toUpperCase();mode=$('mode').value;freeRoam=mode==='free';visitTime=0;totalLaps=Number($('laps').value);$('modeLabel').textContent=freeRoam?'FREE ROAM':mode==='career'?'CHAMPIONSHIP':'QUICK RACE';$('overlay').style.display='none';result.style.display='none';
+ speed=0;lap=1;elapsed=0;angle=0;lateral=0;lateralVelocity=0;steer=0;racePosition=5;completedLaps=0;lapStartedAt=0;bestLap=Infinity;lastLap=0;tyreWear=0;collisionFlash=0;$('wearValue').textContent='100%';$('wearFill').style.width='0%';$('lapTime').textContent='LAP 00:00.0 · BEST --:--.-';started=freeRoam;running=true;raceStart=performance.now();const difficulty=$('difficulty').value,skillFactor=difficulty==='easy' ? .82 : difficulty==='hard' ? 1.12 : 1;ai.forEach((a,i)=>{a.skill=(.91+i*.025)*skillFactor;a.t=-(i+1)*.075;a.speed=34+i*1.4;a.progress=a.t;a.hitCooldown=0;a.obj.visible=!freeRoam;updateCar(a.obj,a.t,a.lane)});updateCar(player,angle,0);$('message').textContent=freeRoam?'FREE DRIVE · FIND THE PORTAL':'GET READY';$('message').style.display='block';$('lights').style.display=freeRoam?'none':'flex';
 }
 function countdown(){let sec=(performance.now()-raceStart)/1000;if(sec<1){$('message').textContent='';$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<1))}else if(sec<2){$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<2))}else if(sec<3){$('lights').querySelectorAll('.light').forEach((l,i)=>l.classList.toggle('on',i<5))}else if(sec<3.7){$('message').textContent='';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))}else if(!started){started=true;$('message').textContent='GO!';setTimeout(()=>{$('message').style.display='none'},900)}}
-function finish(){running=false;$('message').style.display='none';let place=1+ai.filter(a=>a.progress>angle).length;let won=place===1;if(mode==='career'){if(won){careerWins++;careerPoints+=25}else careerPoints+=Math.max(0,26-place*5);localStorage.setItem('sfrWins',careerWins);localStorage.setItem('sfrPoints',careerPoints)}
- $('resultTitle').textContent=won?'🏆 VICTORY!':'RACE FINISHED';$('resultText').innerHTML=`Position: <b>P${place}</b><br>Time: ${fmt(elapsed)}<br>Best lap: ${bestLap===Infinity?'--:--.-':fmt(bestLap)}<br>Tyre condition: ${Math.round((1-tyreWear)*100)}%<br>${mode==='career'?`Career wins: ${careerWins} · Points: ${careerPoints}`:'Great driving!'} `;$('result').style.display='grid';}
+function finish(){running=false;$('message').style.display='none';let place=1+ai.filter(a=>a.progress>angle).length;let won=place===1;
+ if(won){if(selectedMusicUrl){const music=$('victoryMusic');music.src=selectedMusicUrl;music.currentTime=0;music.play().catch(()=>{});}}if(mode==='career'){if(won){careerWins++;careerPoints+=25}else careerPoints+=Math.max(0,26-place*5);localStorage.setItem('sfrWins',careerWins);localStorage.setItem('sfrPoints',careerPoints)}
+ if(won){const old=Number(trackRecords[currentTrack]||0);if(!old||elapsed<old)trackRecords[currentTrack]=elapsed;localStorage.setItem('sfrTrackRecords',JSON.stringify(trackRecords));}
+ $('winnerAvatar').style.display=won?'inline-grid':'none';$('resultTitle').textContent=won?'🏆 VICTORY!':'RACE FINISHED';$('resultText').innerHTML=`Position: <b>P${place}</b><br>Time: ${fmt(elapsed)}<br>Best lap: ${bestLap===Infinity?'--:--.-':fmt(bestLap)}<br>Tyre condition: ${Math.round((1-tyreWear)*100)}%<br>${mode==='career'?`Career wins: ${careerWins} · Points: ${careerPoints}`:'Great driving!'} `;$('result').style.display='grid';}
 function fmt(s){let m=Math.floor(s/60),sec=(s%60).toFixed(1).padStart(4,'0');return String(m).padStart(2,'0')+':'+sec}
 function animate(){
  requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);
- if(running){countdown();if(started){elapsed+=dt;
+ if(running){if(!freeRoam)countdown();if(started){elapsed+=dt;
+ if(freeRoam){visitTime+=dt;if(visitTime>=60&&!unlockedTracks.includes(currentTrack)){unlockedTracks.push(currentTrack);localStorage.setItem('sfrUnlockedTracks',JSON.stringify(unlockedTracks));$('message').textContent='TRACK UNLOCKED!';$('message').style.display='block';setTimeout(()=>{if(running)$('message').style.display='none'},2200);}}
+ if(portalGroup){portalGroup.rotation.y+=dt*.65;portalGroup.children[0].rotation.z+=dt*.9;const pp=pos(angle,lateral);if(Math.hypot(pp.x-portalPosition.x,pp.z-portalPosition.z)<5.4){localStorage.setItem('sfrTrack',portalTarget);localStorage.setItem('sfrFreeRoam','1');location.reload();}}}
  const throttle=Number(!!(keys.ArrowUp||keys.KeyW)),brake=Number(!!(keys.ArrowDown||keys.KeyS)),left=Number(!!(keys.ArrowLeft||keys.KeyA)),right=Number(!!(keys.ArrowRight||keys.KeyD)),hand=!!keys.Space;
  const steerInput=right-left;
  // Tyre condition gradually reduces grip; kerbs and handbrake increase wear.
@@ -239,7 +276,7 @@ function animate(){
  player.userData.roll+=(-steerInput*cornering*.13-player.userData.roll)*Math.min(1,dt*5);
  updateCar(player,angle,lateral,yaw);
  // Opponents brake for tighter corners and hold separate racing lines.
- ai.forEach(a=>{
+ if(!freeRoam)ai.forEach(a=>{
   const aiMetric=Math.max(1,metricAt(a.t));
   const playerPoint=pos(angle,lateral),aiPoint=pos(a.t,a.lane),gap=Math.hypot(playerPoint.x-aiPoint.x,playerPoint.z-aiPoint.z);
   a.laneTarget=gap<22&&Math.abs(a.t-angle)<.18?(a.baseLane>0?-4.0:4.0):a.baseLane;
@@ -256,7 +293,7 @@ function animate(){
  });
  // Contact response transfers speed and gives both cars a short recovery window.
  const pp=pos(angle,lateral);
- ai.forEach(a=>{
+ if(!freeRoam)ai.forEach(a=>{
   const ap=pos(a.t,a.lane),dx=pp.x-ap.x,dz=pp.z-ap.z,dist=Math.hypot(dx,dz);
   if(dist<3.0&&a.hitCooldown<=0){
    const impact=Math.max(8,speed-a.speed);
@@ -269,10 +306,11 @@ function animate(){
  collisionFlash=Math.max(0,collisionFlash-dt);$('impactFlash').style.opacity=String(collisionFlash*.65);
  const brakeOn=brake||hand;player.userData.brakeLights.forEach(m=>{m.emissiveIntensity=brakeOn?3.2:.25;m.color.setHex(brakeOn?0xff1828:0x50050a)});
  $('wearValue').textContent=Math.round((1-tyreWear)*100)+'%';$('wearFill').style.width=(tyreWear*100)+'%';
- const crossed=Math.floor(angle/TAU);
- if(crossed>completedLaps){completedLaps=crossed;lastLap=elapsed-lapStartedAt;lapStartedAt=elapsed;bestLap=Math.min(bestLap,lastLap);$('lapTime').textContent='LAST '+fmt(lastLap)+' · BEST '+fmt(bestLap);if(completedLaps<totalLaps){$('message').textContent='LAP '+(completedLaps+1);$('message').style.display='block';setTimeout(()=>{if(running)$('message').style.display='none'},800)}}
+ if(freeRoam){$('lap').textContent='—';$('position').textContent='FREE';$('time').textContent=fmt(elapsed);$('speed').textContent=Math.round(speed*3.6);gear=speed<1?1:Math.min(8,Math.floor(speed/13)+1);$('gear').textContent=gear;updateAudio();}
+ const crossed=freeRoam?completedLaps:Math.floor(angle/TAU);
+ if(!freeRoam&&crossed>completedLaps){completedLaps=crossed;lastLap=elapsed-lapStartedAt;lapStartedAt=elapsed;bestLap=Math.min(bestLap,lastLap);$('lapTime').textContent='LAST '+fmt(lastLap)+' · BEST '+fmt(bestLap);if(completedLaps<totalLaps){$('message').textContent='LAP '+(completedLaps+1);$('message').style.display='block';setTimeout(()=>{if(running)$('message').style.display='none'},800)}}
  lap=Math.min(totalLaps,completedLaps+1);$('lap').textContent=Math.min(totalLaps,completedLaps===totalLaps?totalLaps:lap)+'/'+totalLaps;
- if(completedLaps>=totalLaps)finish();
+ if(!freeRoam&&completedLaps>=totalLaps)finish();
  // Tyre rotation and steering articulation are tied to vehicle motion.
  player.userData.allWheels.forEach(w=>w.rotation.x-=speed*dt/.49);
  ai.forEach(a=>a.obj.userData.allWheels.forEach(w=>w.rotation.x-=a.speed*dt/.49));
@@ -290,8 +328,30 @@ function animate(){
  camera.lookAt(lookPos);
  renderer.render(scene,camera);
 }
-$('trackSelect').value=currentTrack;$('trackSelect').onchange=()=>{localStorage.setItem('sfrTrack',$('trackSelect').value);location.reload()};$('start').onclick=begin;$('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;$('soundToggle').textContent='SOUND: '+(soundEnabled?'ON':'OFF');if(soundEnabled)initAudio();if(audioCtx)audioCtx.masterGain.gain.setTargetAtTime(soundEnabled ? .55 : 0,audioCtx.currentTime,.04)};$('again').onclick=()=>{result.style.display='none';overlay.style.display='grid';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))};
-$('difficulty').onchange=()=>{$('careerInfo').textContent='AI difficulty: '+$('difficulty').selectedOptions[0].text+'. Applies to the next race.'};$('mode').onchange=()=>{$('careerInfo').textContent=$('mode').value==='career'?`Career progress: ${careerWins} wins · ${careerPoints} points. Results are saved in this browser.`:'Jump straight into a race and fight for the win.'};
+$('trackSelect').value=currentTrack;
+[...$('trackSelect').options].forEach(o=>{if(!unlockedTracks.includes(o.value))o.disabled=true;});
+$('trackSelect').onchange=()=>{localStorage.setItem('sfrTrack',$('trackSelect').value);location.reload()};
+$('start').onclick=()=>{localStorage.removeItem('sfrFreeRoam');begin();};
+$('musicFile').onchange=e=>{const file=e.target.files&&e.target.files[0];if(file){if(selectedMusicUrl)URL.revokeObjectURL(selectedMusicUrl);selectedMusicUrl=URL.createObjectURL(file);$('careerInfo').textContent='Victory music selected: '+file.name;}};
+function openLibrary(kind){
+ const box=$('library'),content=$('libraryContent');$('libraryTitle').textContent=kind==='map'?'🗺 WORLD TRACK MAP':kind==='trophies'?'🏆 TROPHY ALBUM':'📘 FORMULA RACING RULES';
+ content.innerHTML='';
+ if(kind==='rules'){
+  content.innerHTML='<div id="rulesBox"><h3>Race control & flags</h3><p><b>Green:</b> racing conditions. <b>Yellow:</b> danger ahead — slow down and do not overtake in the affected sector. <b>Red:</b> session stopped. <b>Blue:</b> let a faster car/lapped car pass safely. <b>Chequered:</b> finish.</p><h3>Track limits</h3><p>Keep the car within the white boundary lines. Repeatedly gaining an advantage by leaving the track can lead to a time penalty.</p><h3>Overtaking & contact</h3><p>Leave room when another car is alongside. Avoid deliberate contact and unsafe rejoining.</p><h3>Pit lane & tyres</h3><p>Respect the pit-lane speed limit, enter and exit safely, and use the pit stop to change tyres when the race strategy requires it.</p><h3>Safety car</h3><p>Reduce speed, keep position, avoid sudden braking and follow the field until racing resumes.</p><h3>Race finish</h3><p>The winner is the first driver to complete the scheduled distance. Classification and penalties may change the final result.</p><small>Game rules are a simplified playable guide inspired by real circuit-racing procedures; exact sporting regulations depend on the championship and event.</small></div>';
+ }else{
+  Object.entries(TRACKS).forEach(([id,t],i)=>{
+   const unlocked=unlockedTracks.includes(id),visited=!!trackRecords[id],record=trackRecords[id]?fmt(trackRecords[id]):'No record';
+   const card=document.createElement('div');card.className='albumCard';
+   const sketch=document.createElement('div');sketch.className='trackSketch';sketch.textContent=unlocked?'〰 ⤴ 〰':'🔒';
+   const title=document.createElement('strong');title.textContent=t.name;
+   const meta=document.createElement('small');meta.textContent=(unlocked?'UNLOCKED':'LOCKED')+' · '+t.country+'\nDifficulty: '+(i%5===0?'Easy':i%5===1?'Medium':i%5===2?'Hard':i%5===3?'Expert':'Pro')+'\nBest: '+record;
+   card.append(sketch,title,meta);content.append(card);
+  });
+ }
+ box.style.display='block';
+}
+$('mapButton').onclick=()=>openLibrary('map');$('trophyButton').onclick=()=>openLibrary('trophies');$('rulesButton').onclick=()=>openLibrary('rules');$('closeLibrary').onclick=()=>$('library').style.display='none';$('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;$('soundToggle').textContent='SOUND: '+(soundEnabled?'ON':'OFF');if(soundEnabled)initAudio();if(audioCtx)audioCtx.masterGain.gain.setTargetAtTime(soundEnabled ? .55 : 0,audioCtx.currentTime,.04)};$('again').onclick=()=>{result.style.display='none';overlay.style.display='grid';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))};
+$('difficulty').onchange=()=>{$('careerInfo').textContent='AI difficulty: '+$('difficulty').selectedOptions[0].text+'. Applies to the next race.'};$('mode').onchange=()=>{$('careerInfo').textContent=$('mode').value==='free'?'Explore the open road. Find a glowing random portal, visit its circuit for 60 seconds to unlock it.':$('mode').value==='career'?`Career progress: ${careerWins} wins · ${careerPoints} points. Results are saved in this browser.`:'Jump straight into a race and fight for the win.'};
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);
 // Multi-touch: track pointer IDs independently, so releasing one finger never releases another button.
 const touchPointers=new Map();
@@ -325,6 +385,7 @@ function releaseAllTouches(){
  touchPointers.clear();
 }
 window.addEventListener('blur',()=>{keys={};releaseAllTouches()});
+if(localStorage.getItem('sfrFreeRoam')==='1'){$('mode').value='free';localStorage.removeItem('sfrFreeRoam');}
 init();
 })();
 </script>
