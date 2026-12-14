@@ -460,7 +460,7 @@ function init(){
  for(let i=0;i<=n;i++){let t=i/n*TAU;for(let side of [-1,1]){const p=pos(t,side*ROAD/2);verts.push(p.x,.02,p.z)}}
  for(let i=0;i<n;i++){let k=i*2;inds.push(k,k+1,k+2,k+1,k+3,k+2)}
  let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(inds);g.computeVertexNormals();
- let road=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x30343a,roughness:.92,side:THREE.DoubleSide}));road.receiveShadow=true;trackGroup.add(road);
+ let road=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x242a30,roughness:.96,metalness:0,side:THREE.DoubleSide}));road.receiveShadow=true;trackGroup.add(road);
  // kerbs, barriers, dashed centre markers
  for(let t=0;t<TAU;t+=.035){
   for(let side of [-1,1]){const p=pos(t,side*(ROAD/2+1));let curb=new THREE.Mesh(new THREE.BoxGeometry(1.2,.18,1.1),new THREE.MeshStandardMaterial({color:Math.floor(t/.035)%2?0xffffff:0xe52c40}));curb.position.set(p.x,.12,p.z);curb.rotation.y=tangent(t);trackGroup.add(curb)}
@@ -480,12 +480,12 @@ function init(){
  venueGround.rotation.x=-Math.PI/2;venueGround.position.y=-.13;trackGroup.add(venueGround);
  const runoffVerts=[],runoffIndices=[],runoffSteps=360;
  for(let i=0;i<=runoffSteps;i++){const t=i/runoffSteps*TAU;for(const side of [-1,1]){for(const extra of [2.2,18]){const p=pos(t,side*(ROAD/2+extra));runoffVerts.push(p.x,.028,p.z);}}}
- for(let i=0;i<runoffSteps;i++)for(let side=0;side<2;side++){const k=i*4+side*2;runoffIndices.push(k,k+1,k+2,k+1,k+3,k+2);}
+ for(let i=0;i<runoffSteps;i++)for(let side=0;side<2;side++){const k=i*4+side*2,next=(i+1)*4+side*2;runoffIndices.push(k,k+1,next,k+1,next+1,next);}
  const runoffGeo=new THREE.BufferGeometry();runoffGeo.setAttribute('position',new THREE.Float32BufferAttribute(runoffVerts,3));runoffGeo.setIndex(runoffIndices);runoffGeo.computeVertexNormals();
  const runoffMesh=new THREE.Mesh(runoffGeo,new THREE.MeshStandardMaterial({color:urbanVenue?0x777d80:desertVenue?0xc5aa7d:0x547d4d,roughness:1,side:THREE.DoubleSide}));trackGroup.add(runoffMesh);
  // Safety barriers on both sides; the outer one is set beyond the pit lane.
- const barrierGeo=new THREE.BoxGeometry(5.2,1.05,.55),barrierMat=new THREE.MeshStandardMaterial({color:0xd8dce0,roughness:.72});
- for(const side of [-1,1]){const barriers=new THREE.InstancedMesh(barrierGeo,barrierMat,180);for(let i=0;i<180;i++){const t=i/180*TAU,offset=side<0?-(ROAD/2+7):(ROAD/2+29),p=pos(t,offset);dummy.position.set(p.x,.55,p.z);dummy.rotation.set(0,tangent(t),0);dummy.updateMatrix();barriers.setMatrixAt(i,dummy.matrix);}barriers.instanceMatrix.needsUpdate=true;trackGroup.add(barriers);}
+ const barrierGeo=new THREE.BoxGeometry(7.2,1.35,.62),barrierMat=new THREE.MeshStandardMaterial({color:0x9da8ae,roughness:.68,metalness:.12});
+ for(const side of [-1,1]){const barriers=new THREE.InstancedMesh(barrierGeo,barrierMat,180);for(let i=0;i<180;i++){const t=i/180*TAU,offset=side<0?-(ROAD/2+7):(ROAD/2+29),p=pos(t,offset);dummy.position.set(p.x,.72,p.z);dummy.rotation.set(0,tangent(t),0);dummy.updateMatrix();barriers.setMatrixAt(i,dummy.matrix);}barriers.instanceMatrix.needsUpdate=true;trackGroup.add(barriers);}
  // Street-circuit venues receive a compact skyline; park and desert venues keep open sight lines.
  if(urbanVenue){const cityPalette=[0x65727c,0x8b8580,0x4e5d69,0x9a9690];for(let i=0;i<28;i++){const t=i/28*TAU,side=i%2?1:-1,p=pos(t,side*(ROAD/2+58)),height=18+(i*29)%42;const building=new THREE.Mesh(new THREE.BoxGeometry(19+(i%3)*5,height,16+(i%4)*4),new THREE.MeshStandardMaterial({color:cityPalette[i%cityPalette.length],roughness:.82}));building.position.set(p.x,height/2,p.z);building.rotation.y=tangent(t);trackGroup.add(building);const windows=new THREE.Mesh(new THREE.BoxGeometry(19+(i%3)*5,.9,16+(i%4)*4+.12),new THREE.MeshStandardMaterial({color:0x385568,emissive:0x182e3c,emissiveIntensity:.3}));windows.position.set(p.x,height*.62,p.z);windows.rotation.y=tangent(t);trackGroup.add(windows);}}
  // Grandstand with visible seating tiers and a cantilever roof.
