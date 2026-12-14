@@ -651,18 +651,19 @@ function animate(){
   steerInput=THREE.MathUtils.clamp(steerInput+assist,-1,1);
  }
  // Tyre condition gradually reduces grip; kerbs and handbrake increase wear.
- const offTrack=Math.abs(lateral)>ROAD*.5-1.0;
- const wearGrip=1-tyreWear*.28,grip=(offTrack ? .48 : 1)*wearGrip;
+ const offTrack=Math.abs(lateral)>ROAD*.5+1.5;
+ // Grass is slippery, but it must never act like an instant brake.
+ const wearGrip=1-tyreWear*.22,grip=(offTrack ? .88 : 1)*wearGrip;
  const metric=Math.max(1,metricAt(angle));
  const cornering=Math.min(1,Math.abs(steerInput)*speed/48);
  tyreWear=Math.min(.72,tyreWear+dt*(.00016+cornering*.00055+(offTrack ? .0018 : 0)+(hand ? .0012 : 0)));
  if(boost){nitro=Math.max(0,nitro-30*dt);speed+=throttle*(17*(1-speed/138))*dt;}else{nitro=Math.min(100,nitro+9*dt);speed+=throttle*(8.8*(1-speed/108))*dt;}
  speed-=brake*20*dt;
- speed-=((.20+speed*.012)+(hand?5.5:0)+(offTrack?2.8:0))*dt;
+ speed-=((.16+speed*.008)+(hand?5.5:0)+(offTrack?.55:0))*dt;
  speed=Math.max(0,Math.min(boost?138:108,speed));if(currentTrack==='final')nitro=0;if(nitroLight)nitroLight.intensity=boost&&throttle?8:0;$('nitroValue').textContent=currentTrack==='final'?'OFF':Math.round(nitro)+'%';$('nitroFill').style.width=(currentTrack==='final'?0:nitro)+'%';
  let yaw=0;
  if(freeRoam){const turnRate=1.65*Math.min(1,Math.max(.28,speed/28));freeHeading+=steerInput*turnRate*dt;const nx=freeX-Math.sin(freeHeading)*speed*dt,nz=freeZ-Math.cos(freeHeading)*speed*dt;const cx=Math.floor(nx/120),cz=Math.floor(nz/120);let blocked=false;for(let gx=cx-1;gx<=cx+1&&!blocked;gx++)for(let gz=cz-1;gz<=cz+1&&!blocked;gz++){const buildings=cityBlocks.get(gx+','+gz)||[];for(const b of buildings){if(Math.abs(nx-b.x)<b.w*.5+1.4&&Math.abs(nz-b.z)<b.d*.5+1.4){blocked=true;break;}}}if(!blocked){freeX=Math.max(-950,Math.min(950,nx));freeZ=Math.max(-950,Math.min(950,nz));}else speed*=Math.pow(.06,dt);lateral=0;lateralVelocity=0;angle+=speed/Math.max(metric,1)*dt;yaw=steerInput*.35;}
- else{const previousLateral=lateral;const turnRate=(.38+speed*.014)*grip;raceHeading+=steerInput*turnRate*dt;const nx=raceX-Math.sin(raceHeading)*speed*dt,nz=raceZ-Math.cos(raceHeading)*speed*dt;raceX=nx;raceZ=nz;const projected=projectTrack(raceX,raceZ,angle);angle=projected.t;lateral=projected.lateral;lateralVelocity=dt>0?(lateral-previousLateral)/dt:0;if(Math.abs(lateral)>ROAD/2+4)speed*=Math.pow(.12,dt);yaw=steerInput*Math.min(.68,speed*.009)*grip;}
+ else{const previousLateral=lateral;const turnRate=(.62+speed*.018)*(offTrack?1.12:1)*grip;raceHeading+=steerInput*turnRate*dt;const nx=raceX-Math.sin(raceHeading)*speed*dt,nz=raceZ-Math.cos(raceHeading)*speed*dt;raceX=nx;raceZ=nz;const projected=projectTrack(raceX,raceZ,angle);angle=projected.t;lateral=projected.lateral;lateralVelocity=dt>0?(lateral-previousLateral)/dt:0;if(Math.abs(lateral)>ROAD/2+20)speed*=Math.pow(.82,dt);yaw=steerInput*Math.min(.68,speed*.009)*grip;}
  player.userData.roll+=(-steerInput*cornering*.16-player.userData.roll)*Math.min(1,dt*5);
  updateCar(player,angle,lateral,yaw);
  if(!freeRoam&&pitStopPosition&&started&&!paused&&pitServiceTimer<=0){const pitDistance=Math.hypot(raceX-pitStopPosition.x,raceZ-pitStopPosition.z);$('pitStopButton').style.display=pitDistance<7.2&&speed<14?'block':'none';}else $('pitStopButton').style.display='none';
