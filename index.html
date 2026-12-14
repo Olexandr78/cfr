@@ -106,6 +106,10 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
  border-radius:17px;
  background:linear-gradient(120deg,#ffffff08,#ffffff03);
 }
+#drivingSettings{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 15px;border:1px solid #52c9ec3b;border-radius:13px;background:#0b2030;color:#dcecf6}
+#drivingSettings label{display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:.5px}
+#drivingSettings input{width:19px;height:19px;accent-color:#35c9f4}
+#drivingSettings small{color:#8faabd;font-size:10px;text-align:right;max-width:52%}
 #menu>.row:first-of-type select{
  min-width:0;width:100%;height:48px;
  border:1px solid #8fb8d02d;
@@ -267,6 +271,7 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
  <h1>SASHA <span>FORMULA</span><br>RACING</h1><p class="sub">26 F1 circuits · original stylised layouts · Three.js</p>
  <div class="row"><select id="mode"><option value="quick">Quick Race</option><option value="career">Career Championship</option><option value="free">FREE ROAM · Explore</option></select><select id="laps"><option value="3">3 laps</option><option value="5">5 laps</option><option value="10">10 laps</option></select><select id="trackSelect" aria-label="Circuit"><option value="bahrain">Bahrain</option><option value="jeddah">Jeddah</option><option value="melbourne">Australia · Albert Park</option><option value="imola">Imola</option><option value="miami">Miami</option><option value="barcelona">Barcelona-Catalunya</option><option value="monaco">Monaco</option><option value="baku">Baku</option><option value="montreal">Canada · Montréal</option><option value="silverstone">Silverstone</option><option value="spielberg">Austria · Red Bull Ring</option><option value="paulricard">Paul Ricard</option><option value="hungaroring">Hungaroring</option><option value="spa">Spa-Francorchamps</option><option value="zandvoort">Zandvoort</option><option value="monza">Monza</option><option value="singapore">Singapore · Marina Bay</option><option value="suzuka">Suzuka</option><option value="austin">Austin · COTA</option><option value="mexico">Mexico City</option><option value="interlagos">São Paulo · Interlagos</option><option value="yas">Abu Dhabi · Yas Marina</option><option value="shanghai">Shanghai</option><option value="lusail">Qatar · Lusail</option><option value="vegas">Las Vegas</option><option value="madrid">Madrid · Madring</option><option value="final">🏁 SFR FINAL CIRCUIT · FINAL BOSS</option></select><select id="difficulty"><option value="easy">AI: Easy</option><option value="normal" selected>AI: Normal</option><option value="hard">AI: Hard</option><option value="ultra">AI: ULTRA HARD</option></select></div>
  <div id="careerInfo">Career: win races, earn championship points and save your progress in this browser.</div>
+ <div id="drivingSettings"><label><input id="autoSteer" type="checkbox"> <b>ASSISTED STEERING</b></label><small>Helps keep the car on the racing line. You can still steer manually.</small></div>
  <div class="menuExtra"><button id="mapButton">🗺 TRACK MAP</button><button id="trophyButton">🏆 TROPHY ALBUM</button><button id="rulesButton">📘 RACE RULES</button></div>
  <div id="profileBox"><input id="playerName" maxlength="16" placeholder="Your nickname" aria-label="Nickname"><select id="playerAvatar" aria-label="Choose avatar"><option value="🏎️">🏎️ Racer</option><option value="😎">😎 Cool</option><option value="🐱">🐱 Cat</option><option value="🐺">🐺 Wolf</option><option value="🦊">🦊 Fox</option><option value="🐼">🐼 Panda</option><option value="🤖">🤖 Robot</option><option value="🚀">🚀 Rocket</option><option value="👑">👑 Champion</option></select><small id="profileHint">Your profile and career saves stay in this browser.</small><div class="row" style="grid-column:1/-1"><button id="exportSave">⬇ EXPORT SAVE</button><label class="buttonLike" for="importSave">⬆ IMPORT SAVE</label><input id="importSave" type="file" accept="application/json" style="display:none"></div><section id="cloudBox"><b>☁ SFR CLOUD SAVE</b><input id="cloudEmail" type="email" autocomplete="email" placeholder="Email"><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Password (at least 6 characters)"><div id="cloudActions"><button id="cloudLogin" type="button">SIGN IN</button><button id="cloudRegister" type="button">CREATE ACCOUNT</button><button id="cloudLogout" type="button" style="display:none">SIGN OUT</button></div><div id="cloudActions"><button id="cloudUpload" type="button" style="display:none">UPLOAD THIS DEVICE SAVE</button><button id="cloudRestore" type="button" style="display:none">RESTORE CLOUD SAVE</button></div><small id="cloudStatus" aria-live="polite">Sign in or create an account. Your local save will not be overwritten automatically.</small></section></div><div class="row"><label style="font-size:12px;color:#a9bfd0">Victory music (choose an audio file):<br><input id="musicFile" type="file" accept="audio/*"></label></div>
  <div style="border:1px solid #ffffff22;border-radius:12px;padding:12px;margin:12px 0;background:#091725"><b>🌐 ONLINE FREE DRIVE</b><div class="row"><button id="hostRoom">CREATE ROOM</button><input id="roomCode" placeholder="Room code" maxlength="40" style="min-width:100px;flex:1;background:#172c3e;color:white;border:1px solid #ffffff35;border-radius:10px;padding:10px"><button id="joinRoom">JOIN</button></div><small id="netStatus" style="color:#9db2c8">Single-player free drive · multiplayer requires internet</small></div>
@@ -432,7 +437,15 @@ function init(){
  const pit=new THREE.Group(),pitMat=new THREE.MeshStandardMaterial({color:0xb9c4cc,roughness:.7}),glass=new THREE.MeshStandardMaterial({color:0x243e50,metalness:.35,roughness:.22});
  const pitBody=new THREE.Mesh(new THREE.BoxGeometry(96,9,15),pitMat);pitBody.position.set(0,4.5,-126);pit.add(pitBody);
  const pitWindows=new THREE.Mesh(new THREE.BoxGeometry(88,3.2,.18),glass);pitWindows.position.set(0,6.2,-118.4);pit.add(pitWindows);
- const pitRoof=new THREE.Mesh(new THREE.BoxGeometry(100,.8,18),new THREE.MeshStandardMaterial({color:0x303b45,metalness:.25,roughness:.6}));pitRoof.position.set(0,9.4,-126);pit.add(pitRoof);trackGroup.add(pit);
+ const pitRoof=new THREE.Mesh(new THREE.BoxGeometry(100,.8,18),new THREE.MeshStandardMaterial({color:0x303b45,metalness:.25,roughness:.6}));pitRoof.position.set(0,9.4,-126);pit.add(pitRoof);
+ // Individual garage doors, team bays and a marked pit-lane apron.
+ const garageDoor=new THREE.MeshStandardMaterial({color:0x263b4c,metalness:.22,roughness:.38});
+ for(let bay=0;bay<8;bay++){const x=-42+bay*12;const door=new THREE.Mesh(new THREE.BoxGeometry(10,4.1,.22),garageDoor);door.position.set(x,3.25,-118.25);pit.add(door);const fascia=new THREE.Mesh(new THREE.BoxGeometry(10,.42,.28),new THREE.MeshStandardMaterial({color:[0xff334f,0x20b8e8,0xffc83d,0x8d69ff][bay%4],emissive:[0x44101a,0x073746,0x44320a,0x241544][bay%4]}));fascia.position.set(x,5.55,-118.1);pit.add(fascia);}
+ trackGroup.add(pit);
+ const pitAsphalt=new THREE.Mesh(new THREE.PlaneGeometry(150,15),new THREE.MeshStandardMaterial({color:0x252b32,roughness:.94}));pitAsphalt.rotation.x=-Math.PI/2;pitAsphalt.position.set(0,.035,-108);trackGroup.add(pitAsphalt);
+ const pitLineMat=new THREE.MeshBasicMaterial({color:0xf4f5ed});for(const x of [-73,73]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.32,.045,15),pitLineMat);edge.position.set(x,.07,-108);trackGroup.add(edge);}
+ for(let bay=0;bay<8;bay++){const x=-42+bay*12;const box=new THREE.Mesh(new THREE.BoxGeometry(8,.05,5),new THREE.MeshBasicMaterial({color:0xe9edf2}));box.position.set(x,.075,-107);trackGroup.add(box);const stop=new THREE.Mesh(new THREE.BoxGeometry(.28,.07,3.4),new THREE.MeshBasicMaterial({color:0xffc83d}));stop.position.set(x,.09,-107);trackGroup.add(stop);}
+ const pitLimit=new THREE.Mesh(new THREE.BoxGeometry(150,.07,.35),new THREE.MeshBasicMaterial({color:0xffd34e}));pitLimit.position.set(0,.09,-100.2);trackGroup.add(pitLimit);
  // Trackside floodlight masts.
  for(let i=0;i<8;i++){const t=i/8*TAU,p=pos(t,ROAD/2+15),mast=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,13,8),metalMast);pole.position.y=6.5;mast.add(pole);const lamp=new THREE.Mesh(new THREE.BoxGeometry(2.8,.35,.8),new THREE.MeshStandardMaterial({color:0xdce7f0,emissive:0x26313b}));lamp.position.set(0,13,0);mast.add(lamp);mast.position.set(p.x,0,p.z);trackGroup.add(mast)}
  // A mysterious portal appears at a random point along the road in free-roam mode.
@@ -474,9 +487,16 @@ function makeCar(color){
  add(new THREE.SphereGeometry(.31,16,12),new THREE.MeshStandardMaterial({color:0xf0c34a,metalness:.2,roughness:.35}),0,1.43,-.55).scale.set(.82,1,1);
  const halo=add(new THREE.TorusGeometry(.72,.055,8,28,Math.PI),metal,0,1.47,-.5,0,0,Math.PI);
  halo.scale.set(1.05,.68,1);
+ // Raised airbox and cockpit rim.
+ add(new THREE.CylinderGeometry(.28,.42,.78,12),carbon,0,1.55,.35);
+ add(new THREE.BoxGeometry(1.15,.1,1.05),metal,0,.94,-.38);
+ add(new THREE.BoxGeometry(1.25,.12,2.15),carbon,0,.32,-.1);
+ for(const side of [-1,1]){add(new THREE.CylinderGeometry(.035,.035,1.9,8),metal,side*.82,.66,-2.55,0,0,side*.38);add(new THREE.CylinderGeometry(.045,.045,2.15,8),carbon,side*.88,.38,-2.25,0,0,side*.31);}
  // Front and rear wings with endplates
  add(new THREE.BoxGeometry(3.15,.14,.52),carbon,0,.73,-4.45);
  add(new THREE.BoxGeometry(3.45,.12,.45),carbon,0,1.18,2.35);
+ add(new THREE.BoxGeometry(3.15,.1,.22),paint,0,1.37,2.35);
+ for(const side of [-1,1])add(new THREE.BoxGeometry(.12,.72,.52),carbon,side*1.68,1.05,2.35);
  for(const side of [-1,1])add(new THREE.BoxGeometry(.09,.65,.58),paint,side*1.68,1.0,2.35);
  // Four detailed slick tyres, hubs and brake discs
  const wheels=[],allWheels=[];
@@ -485,6 +505,7 @@ function makeCar(color){
   const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.49,.49,.36,24),rubber);tyre.rotation.z=Math.PI/2;tyre.castShadow=true;pivot.add(tyre);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.385,20),metal);hub.rotation.z=Math.PI/2;pivot.add(hub);
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.395,16),carbon);cap.rotation.z=Math.PI/2;pivot.add(cap);
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.39,20),new THREE.MeshStandardMaterial({color:0x737e88,metalness:.88,roughness:.32}));disc.rotation.z=Math.PI/2;pivot.add(disc);
   allWheels.push(pivot);if(z<0)wheels.push(pivot);
  }
  group.userData.frontWheels=wheels;group.userData.allWheels=allWheels;group.userData.roll=0;
@@ -543,7 +564,11 @@ function animate(){
  if(freeRoam){if(onTrackVisit)visitTime+=dt;if(onTrackVisit&&visitTime>=60&&!unlockedTracks.includes(currentTrack)){unlockedTracks.push(currentTrack);localStorage.setItem('sfrUnlockedTracks',JSON.stringify(unlockedTracks));saveProgress();$('message').textContent='TRACK UNLOCKED!';$('message').style.display='block';setTimeout(()=>{if(running)$('message').style.display='none'},2200);}}
  if(freeRoam&&portalGroup){portalGroup.rotation.y+=dt*.65;portalGroup.children[0].rotation.z+=dt*.9;const pp=freeRoam?{x:freeX,z:freeZ}:pos(angle,lateral);if(Math.hypot(pp.x-portalPosition.x,pp.z-portalPosition.z)<6.2){localStorage.setItem('sfrTrack',portalTarget);localStorage.setItem('sfrArrivalAngle',String(portalAngle));localStorage.setItem('sfrFreeRoam','1');location.reload();}}
  const throttle=Number(!!(keys.ArrowUp||keys.KeyW)),brake=Number(!!(keys.ArrowDown||keys.KeyS)),left=Number(!!(keys.ArrowLeft||keys.KeyA)),right=Number(!!(keys.ArrowRight||keys.KeyD)),hand=!!keys.Space,boost=currentTrack!=='final'&&!!(keys.ShiftLeft||keys.ShiftRight)&&nitro>0;
- const steerInput=right-left;
+ let steerInput=right-left;
+ if(!freeRoam&&localStorage.getItem('sfrAutoSteer')==='1'){
+  const assist=THREE.MathUtils.clamp(-lateral*.24-lateralVelocity*.085,-.72,.72);
+  steerInput=THREE.MathUtils.clamp(steerInput+assist,-1,1);
+ }
  // Tyre condition gradually reduces grip; kerbs and handbrake increase wear.
  const offTrack=Math.abs(lateral)>ROAD*.5-1.0;
  const wearGrip=1-tyreWear*.28,grip=(offTrack ? .48 : 1)*wearGrip;
@@ -693,14 +718,17 @@ function openLibrary(kind){
    sketch.innerHTML='<svg viewBox="0 0 100 54" width="100%" height="52" aria-label="Circuit outline"><polyline points="'+pts.join(' ')+'" fill="none" stroke="'+(unlocked?'#ff5369':'#708394')+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
    if(!unlocked){const lock=document.createElement('span');lock.textContent='🔒';lock.style.position='absolute';lock.style.margin='-42px 0 0 8px';sketch.append(lock);}
    const title=document.createElement('strong');title.textContent=t.name;
-   const meta=document.createElement('small');meta.textContent=(unlocked?'UNLOCKED':'LOCKED')+' · '+t.country+'\nDifficulty: '+(i%5===0?'Easy':i%5===1?'Medium':i%5===2?'Hard':i%5===3?'Expert':'Pro')+'\nBest: '+record;
+   card.dataset.track=id;card.title=Number(trackRecords[id])>0?'Race completed — best time '+record:unlocked?'Unlocked — race not won yet':'Locked — discover its portal in Free Roam';
+   const meta=document.createElement('small');const status=Number(trackRecords[id])>0?'🏆 WON':unlocked?'✓ UNLOCKED':'🔒 LOCKED';meta.textContent=status+' · '+t.country+'\nDifficulty: '+(i%5===0?'Easy':i%5===1?'Medium':i%5===2?'Hard':i%5===3?'Expert':'Pro')+'\nBest: '+record;
    card.append(sketch,title,meta);content.append(card);
   });
  }
  box.style.display='block';
 }
 $('mapButton').onclick=()=>openLibrary('map');$('trophyButton').onclick=()=>openLibrary('trophies');$('rulesButton').onclick=()=>openLibrary('rules');$('closeLibrary').onclick=()=>$('library').style.display='none';$('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;$('soundToggle').textContent='SOUND: '+(soundEnabled?'ON':'OFF');if(soundEnabled)initAudio();if(audioCtx)audioCtx.masterGain.gain.setTargetAtTime(soundEnabled ? .55 : 0,audioCtx.currentTime,.04)};$('again').onclick=()=>{stopVictoryMusic();result.style.display='none';overlay.style.display='grid';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))};
-$('difficulty').onchange=()=>{$('careerInfo').textContent='AI difficulty: '+$('difficulty').selectedOptions[0].text+'. Applies to the next race.'};$('mode').onchange=()=>{$('careerInfo').textContent=$('mode').value==='free'?'Explore the open road. Find a glowing random portal, visit its circuit for 60 seconds to unlock it.':$('mode').value==='career'?`Career progress: ${careerWins} wins · ${careerPoints} points. Results are saved in this browser.`:'Jump straight into a race and fight for the win.'};
+$('difficulty').onchange=()=>{$('careerInfo').textContent='AI difficulty: '+$('difficulty').selectedOptions[0].text+'. Applies to the next race.'};
+ $('autoSteer').checked=localStorage.getItem('sfrAutoSteer')==='1';
+ $('autoSteer').onchange=()=>{localStorage.setItem('sfrAutoSteer',$('autoSteer').checked?'1':'0');$('careerInfo').textContent=$('autoSteer').checked?'Assisted steering enabled. Manual steering remains available.':'Assisted steering disabled.'};$('mode').onchange=()=>{$('careerInfo').textContent=$('mode').value==='free'?'Explore the open road. Find a glowing random portal, visit its circuit for 60 seconds to unlock it.':$('mode').value==='career'?`Career progress: ${careerWins} wins · ${careerPoints} points. Results are saved in this browser.`:'Jump straight into a race and fight for the win.'};
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);
 // Multi-touch: track pointer IDs independently, so releasing one finger never releases another button.
 const touchPointers=new Map();
