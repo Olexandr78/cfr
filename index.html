@@ -292,7 +292,7 @@ const $=id=>document.getElementById(id);
 const SFR_SUPABASE_URL='https://fzadmwdtiprrexpineop.supabase.co';
 const SFR_SUPABASE_KEY='sb_publishable_XcOOrt8J9EYv4Qw6G6Buqw_G7eaUNxK';
 let cloudClient=null,cloudUser=null,cloudSyncEnabled=false,cloudSaveTimer=null;
-let scene,camera,renderer,player,ai=[],clock=new THREE.Clock(),running=false,started=false,elapsed=0,lap=1,totalLaps=3,angle=0,speed=0,steer=0,lateral=0,lateralVelocity=0,gear=1,mode='quick',keys={},raceStart=0,careerWins=Number(localStorage.getItem('sfrWins')||0),careerPoints=Number(localStorage.getItem('sfrPoints')||0),racePosition=5,completedLaps=0,lapStartedAt=0,bestLap=Infinity,lastLap=0,tyreWear=0,collisionFlash=0,audioCtx=null,engineGain=null,engineFilter=null,engineOsc=null,engineHarmonic=null,engineHarmonicGain=null,squealGain=null,squealOsc=null,soundEnabled=true;
+let scene,camera,renderer,player,ai=[],clock=new THREE.Clock(),running=false,started=false,elapsed=0,lap=1,totalLaps=3,angle=0,speed=0,steer=0,lateral=0,lateralVelocity=0,gear=1,mode='quick',keys={},raceStart=0,careerWins=Number(localStorage.getItem('sfrWins')||0),careerPoints=Number(localStorage.getItem('sfrPoints')||0),racePosition=5,completedLaps=0,lapStartedAt=0,bestLap=Infinity,lastLap=0,tyreWear=0,pitServiceTimer=0,pitStopPosition=null,assistedSteering=false,collisionFlash=0,audioCtx=null,engineGain=null,engineFilter=null,engineOsc=null,engineHarmonic=null,engineHarmonicGain=null,squealGain=null,squealOsc=null,soundEnabled=true;
 const ROAD=16,TAU=Math.PI*2;const TRACKS={
 bahrain:{name:'Bahrain International Circuit',country:'Bahrain',a:142,b:92,shape:[.08,.04,-.04,.02,-.05,.03]},
 jeddah:{name:'Jeddah Corniche Circuit',country:'Saudi Arabia',a:150,b:82,shape:[.13,.08,-.08,.04,-.06,.02]},
@@ -340,69 +340,118 @@ function init(){
  scene.add(new THREE.HemisphereLight(0xdceeff,0x35432d,1.55));
  const sun=new THREE.DirectionalLight(0xfff1d8,2.6);sun.position.set(-180,240,120);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(4000,4000),new THREE.MeshStandardMaterial({color:0x456d48,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
- // Large Manhattan-inspired city: a 3.2 km square street grid and hundreds of varied towers.
+ // RGDVD-inspired open city: connected 120 m blocks, real avenues, sidewalks and mixed districts.
  cityGroup=new THREE.Group();
- const roadMat=new THREE.MeshStandardMaterial({color:0x202832,roughness:.96}),avenueMat=new THREE.MeshStandardMaterial({color:0x29333d,roughness:.94}),sidewalkMat=new THREE.MeshStandardMaterial({color:0x92999d,roughness:1});
- for(let lane=-1500;lane<=1500;lane+=100){
-  const wide=lane%500===0,roadWidth=wide?25:16,mat=wide?avenueMat:roadMat;
-  const rx=new THREE.Mesh(new THREE.BoxGeometry(roadWidth,.06,3200),mat);rx.position.set(lane,.015,0);cityGroup.add(rx);
-  const rz=new THREE.Mesh(new THREE.BoxGeometry(3200,.06,roadWidth),mat);rz.position.set(0,.016,lane);cityGroup.add(rz);
+ const cityRoadMat=new THREE.MeshStandardMaterial({color:0x252b31,roughness:.96});
+ const cityAvenueMat=new THREE.MeshStandardMaterial({color:0x30383f,roughness:.94});
+ const cityWalkMat=new THREE.MeshStandardMaterial({color:0x929695,roughness:1});
+ const cityMarkMat=new THREE.MeshStandardMaterial({color:0xe1e0d5,roughness:.9});
+ for(let lane=-960;lane<=960;lane+=120){
+  const wide=lane%360===0,roadWidth=wide?26:20,roadMat=wide?cityAvenueMat:cityRoadMat;
+  const vertical=new THREE.Mesh(new THREE.BoxGeometry(roadWidth,.08,1980),roadMat);vertical.position.set(lane,.015,0);cityGroup.add(vertical);
+  const horizontal=new THREE.Mesh(new THREE.BoxGeometry(1980,.08,roadWidth),roadMat);horizontal.position.set(0,.016,lane);cityGroup.add(horizontal);
   for(const side of [-1,1]){
-   const sx=new THREE.Mesh(new THREE.BoxGeometry(3,.18,3200),sidewalkMat);sx.position.set(lane+side*(roadWidth/2+1.7),.09,0);cityGroup.add(sx);
-   const sz=new THREE.Mesh(new THREE.BoxGeometry(3200,.18,3),sidewalkMat);sz.position.set(0,.09,lane+side*(roadWidth/2+1.7));cityGroup.add(sz);
+   const sx=new THREE.Mesh(new THREE.BoxGeometry(5.5,.2,1980),cityWalkMat);sx.position.set(lane+side*(roadWidth/2+3),.12,0);cityGroup.add(sx);
+   const sz=new THREE.Mesh(new THREE.BoxGeometry(1980,.2,5.5),cityWalkMat);sz.position.set(0,.12,lane+side*(roadWidth/2+3));cityGroup.add(sz);
   }
  }
- // Clear lane markings: broken white lane dividers on every street and avenue.
- const dashGeoCity=new THREE.BoxGeometry(.22,.035,5.2),dashMatCity=new THREE.MeshStandardMaterial({color:0xe8e8df,roughness:.85});
- const cityDashes=new THREE.InstancedMesh(dashGeoCity,dashMatCity,9000),markDummy=new THREE.Object3D();let dashCount=0;
- for(let lane=-1500;lane<=1500;lane+=100){
-  for(let along=-1580;along<=1580;along+=18){
-   if(dashCount+2>9000)break;
-   markDummy.position.set(lane,.075,along);markDummy.rotation.set(0,0,0);markDummy.scale.set(1,1,1);markDummy.updateMatrix();cityDashes.setMatrixAt(dashCount++,markDummy.matrix);
-   markDummy.position.set(along,.076,lane);markDummy.rotation.set(0,Math.PI/2,0);markDummy.updateMatrix();cityDashes.setMatrixAt(dashCount++,markDummy.matrix);
+ // Dashed lane dividers, crosswalks and stop bars are instanced for mobile performance.
+ const cityDashGeo=new THREE.BoxGeometry(.18,.045,8),cityDashes=new THREE.InstancedMesh(cityDashGeo,cityMarkMat,3000),cityDummy=new THREE.Object3D();let cityDashCount=0;
+ for(let lane=-960;lane<=960;lane+=120)for(let along=-960;along<=960;along+=48){
+  cityDummy.position.set(lane,.075,along);cityDummy.rotation.set(0,0,0);cityDummy.scale.set(1,1,1);cityDummy.updateMatrix();cityDashes.setMatrixAt(cityDashCount++,cityDummy.matrix);
+  cityDummy.position.set(along,.076,lane);cityDummy.rotation.set(0,Math.PI/2,0);cityDummy.updateMatrix();cityDashes.setMatrixAt(cityDashCount++,cityDummy.matrix);
+ }
+ cityDashes.count=cityDashCount;cityDashes.instanceMatrix.needsUpdate=true;cityGroup.add(cityDashes);
+ const crossGeoA=new THREE.BoxGeometry(1.5,.05,5.5),crossGeoB=new THREE.BoxGeometry(5.5,.05,1.5);
+ const crossA=new THREE.InstancedMesh(crossGeoA,cityMarkMat,2600),crossB=new THREE.InstancedMesh(crossGeoB,cityMarkMat,2600);let crossCount=0;
+ for(let ix=-8;ix<=8;ix++)for(let iz=-8;iz<=8;iz++){
+  const x=ix*120,z=iz*120;
+  for(let k=-2;k<=2;k++){
+   cityDummy.position.set(x+k*2.7,.09,z+18);cityDummy.rotation.set(0,0,0);cityDummy.scale.set(1,1,1);cityDummy.updateMatrix();crossA.setMatrixAt(crossCount,cityDummy.matrix);
+   cityDummy.position.set(x+18,.091,z+k*2.7);cityDummy.rotation.set(0,0,0);cityDummy.updateMatrix();crossB.setMatrixAt(crossCount,cityDummy.matrix);crossCount++;
   }
  }
- cityDashes.count=dashCount;cityDashes.instanceMatrix.needsUpdate=true;cityGroup.add(cityDashes);
- // Zebra crossings at the larger avenue intersections.
- const crossingMat=new THREE.MeshStandardMaterial({color:0xd9dedf,roughness:.9});
- for(let x=-1500;x<=1500;x+=500)for(let z=-1500;z<=1500;z+=500){
-  for(let k=-4;k<=4;k++){
-   const a=new THREE.Mesh(new THREE.BoxGeometry(1.1,.045,8),crossingMat);a.position.set(x+k*2.2,.08,z+18);cityGroup.add(a);
-   const b=new THREE.Mesh(new THREE.BoxGeometry(8,.045,1.1),crossingMat);b.position.set(x+18,.081,z+k*2.2);cityGroup.add(b);
+ crossA.count=crossCount;crossB.count=crossCount;crossA.instanceMatrix.needsUpdate=true;crossB.instanceMatrix.needsUpdate=true;cityGroup.add(crossA,crossB);
+ // Three distinct districts: glass downtown, mixed residential streets and industrial warehouses.
+ const shellColors=[0x596873,0x707a7c,0x505d67,0x8a8173];
+ const shellMeshes=shellColors.map(c=>new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:c,roughness:.78,metalness:.12}),520));
+ const windowColors=[0x24485a,0x3c5969,0x716c5b,0x355064];
+ const windowMeshes=windowColors.map(c=>new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.22,roughness:.42}),18000));
+ const roofMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x30383b,roughness:.9}),520);
+ const signMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x38a9bb,emissive:0x125260,emissiveIntensity:.8}),240);
+ let shellCount=[0,0,0,0],windowCount=[0,0,0,0],roofCount=0,signCount=0;
+ const addCityBuilding=(x,z,w,d,height,district,seed)=>{
+  const floors=Math.max(2,Math.floor(height/3.7)),palette=district==='industrial'?2:district==='downtown'?0:1;
+  const variant=(Math.abs(seed)%4),meshIndex=district==='industrial'?2:variant;
+  cityDummy.position.set(x,height/2,z);cityDummy.rotation.set(0,0,0);cityDummy.scale.set(w,height,d);cityDummy.updateMatrix();shellMeshes[meshIndex].setMatrixAt(shellCount[meshIndex]++,cityDummy.matrix);
+  cityDummy.position.set(x,height+.35,z);cityDummy.scale.set(w+.65,.7,d+.65);cityDummy.updateMatrix();roofMesh.setMatrixAt(roofCount++,cityDummy.matrix);
+  const rows=Math.min(11,Math.max(2,floors-1)),cols=Math.min(7,Math.max(2,Math.floor(w/5.2))),sideCols=Math.min(6,Math.max(2,Math.floor(d/5.2)));
+  const glassIndex=seed%4;
+  for(let row=0;row<rows;row++){
+   const wy=2.2+row*(height-4)/rows;
+   for(let col=0;col<cols;col++){
+    const wx=x-w*.36+(col+.5)*(w*.72/cols);
+    cityDummy.position.set(wx,wy,z-d/2-.045);cityDummy.rotation.set(0,0,0);cityDummy.scale.set(Math.min(3,w/cols*.68),1.05,.09);cityDummy.updateMatrix();windowMeshes[glassIndex].setMatrixAt(windowCount[glassIndex]++,cityDummy.matrix);
+    cityDummy.position.set(wx,wy,z+d/2+.045);cityDummy.updateMatrix();windowMeshes[glassIndex].setMatrixAt(windowCount[glassIndex]++,cityDummy.matrix);
+   }
+   for(let col=0;col<sideCols;col++){
+    const wz=z-d*.36+(col+.5)*(d*.72/sideCols);
+    cityDummy.position.set(x-w/2-.045,wy,wz);cityDummy.rotation.set(0,Math.PI/2,0);cityDummy.scale.set(Math.min(3,d/sideCols*.68),1.05,.09);cityDummy.updateMatrix();windowMeshes[glassIndex].setMatrixAt(windowCount[glassIndex]++,cityDummy.matrix);
+    cityDummy.position.set(x+w/2+.045,wy,wz);cityDummy.updateMatrix();windowMeshes[glassIndex].setMatrixAt(windowCount[glassIndex]++,cityDummy.matrix);
+   }
+  }
+  if(district==='shop'){
+   cityDummy.position.set(x,height<20?2.9:3.8,z-d/2-.12);cityDummy.rotation.set(0,0,0);cityDummy.scale.set(w*.72,.42,.18);cityDummy.updateMatrix();signMesh.setMatrixAt(signCount++,cityDummy.matrix);
+  }
+  const key=Math.floor(x/120)+','+Math.floor(z/120);if(!cityBlocks.has(key))cityBlocks.set(key,[]);
+  cityBlocks.get(key).push({x,z,w,d});
+ };
+ cityBlocks.clear();
+ for(let ix=-8;ix<8;ix++)for(let iz=-8;iz<8;iz++){
+  const cx=ix*120+60,cz=iz*120+60;
+  if(ix===0&&iz===0)continue;
+  const downtown=Math.abs(ix)<=2&&Math.abs(iz)<=2,industrial=ix>=4||iz<=-4;
+  const district=downtown?'downtown':industrial?'industrial':'residential';
+  const count=downtown?2:industrial?1:((ix+iz)%3===0?2:1);
+  for(let n=0;n<count;n++){
+   const ox=count===1?0:(n===0?-20:20),oz=count===1?0:(n===0?-13:13);
+   const seed=(ix*37+iz*61+n*29+9000),w=industrial?36+Math.abs(seed)%9:24+Math.abs(seed)%13,d=industrial?32+Math.abs(seed*3)%10:23+Math.abs(seed*7)%12;
+   const kind=industrial?'industrial':downtown?'office':(n===0&&Math.abs(seed)%4===0?'shop':'residential');
+   const height=industrial?10+Math.abs(seed)%11:downtown?48+Math.abs(seed*13)%74:15+Math.abs(seed*11)%34;
+   addCityBuilding(cx+ox,cz+oz,w,d,height,kind,seed);
   }
  }
- const towerGeo=new THREE.BoxGeometry(1,1,1),windowGeo=new THREE.BoxGeometry(1,1,1);
- const towerMats=[0x566572,0x697782,0x3d5262,0x777c82].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.78,metalness:.12}));
- const windowMats=[0x34566b,0x466477,0x6a6657,0x38556b].map(c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.34,roughness:.42}));
- const towerMeshes=towerMats.map(m=>new THREE.InstancedMesh(towerGeo,m,1100));towerMeshes.forEach(m=>m.count=0);
- const windowMeshes=windowMats.map(m=>new THREE.InstancedMesh(windowGeo,m,1100));windowMeshes.forEach(m=>m.count=0);
- const towerDummy=new THREE.Object3D(),windowDummy=new THREE.Object3D();let buildingIndex=0;
- for(let bx=-15;bx<15;bx++)for(let bz=-15;bz<15;bz++){
-  for(let ix=-1;ix<=1;ix++)for(let iz=-1;iz<=1;iz++){
-   const seed=(bx*37+bz*61+ix*17+iz*29+9000);
-   if(Math.hypot(bx*100+ix*30,bz*100+iz*30)<205)continue;
-   if(Math.abs(seed)%7===0)continue;
-   const x=bx*100+ix*30,z=bz*100+iz*30,w=19+(Math.abs(seed)%10),d=19+(Math.abs(seed*3)%10),h=34+(Math.abs(seed*13)%190),variant=Math.abs(seed)%4;
-   towerDummy.position.set(x,h/2,z);towerDummy.scale.set(w,h,d);towerDummy.rotation.set(0,0,0);towerDummy.updateMatrix();towerMeshes[variant].setMatrixAt(towerMeshes[variant].count,towerDummy.matrix);towerMeshes[variant].count++;
-   windowDummy.position.set(x,h*.58,z);windowDummy.scale.set(w*1.012,1.25,d*1.012);windowDummy.rotation.set(0,0,0);windowDummy.updateMatrix();windowMeshes[variant].setMatrixAt(windowMeshes[variant].count,windowDummy.matrix);windowMeshes[variant].count++;
-   const cellKey=bx+','+bz;if(!cityBlocks.has(cellKey))cityBlocks.set(cellKey,[]);
-   cityBlocks.get(cellKey).push({x,z,w,d});
-   buildingIndex++;
+ shellMeshes.forEach((m,i)=>{m.count=shellCount[i];m.instanceMatrix.needsUpdate=true;cityGroup.add(m)});
+ windowMeshes.forEach((m,i)=>{m.count=windowCount[i];m.instanceMatrix.needsUpdate=true;cityGroup.add(m)});
+ roofMesh.count=roofCount;roofMesh.instanceMatrix.needsUpdate=true;cityGroup.add(roofMesh);
+ signMesh.count=signCount;signMesh.instanceMatrix.needsUpdate=true;cityGroup.add(signMesh);
+ // Downtown plaza, fountain, loading yards and a visible waterfront-style warehouse district.
+ const plaza=new THREE.Mesh(new THREE.BoxGeometry(72,.22,72),new THREE.MeshStandardMaterial({color:0x858b85,roughness:1}));plaza.position.set(60,.12,60);cityGroup.add(plaza);
+ const fountain=new THREE.Mesh(new THREE.CylinderGeometry(8,8,.8,32),new THREE.MeshStandardMaterial({color:0x9aa6a8,metalness:.3,roughness:.25}));fountain.position.set(60,.65,60);cityGroup.add(fountain);
+ const fountainCore=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.6,3.2,20),new THREE.MeshStandardMaterial({color:0x5c9eae,metalness:.45,roughness:.25}));fountainCore.position.set(60,2.3,60);cityGroup.add(fountainCore);
+ for(let i=0;i<6;i++){const wx=600+i*25;const warehouse=new THREE.Mesh(new THREE.BoxGeometry(21,11,48),new THREE.MeshStandardMaterial({color:0x555d5c,roughness:.9}));warehouse.position.set(wx,5.5,-620);cityGroup.add(warehouse);const roof=new THREE.Mesh(new THREE.BoxGeometry(22,.7,49),new THREE.MeshStandardMaterial({color:0x30393a,roughness:.85}));roof.position.set(wx,11.2,-620);cityGroup.add(roof);}
+ // Instanced streetlights and occasional trees along the sidewalks.
+ const lampPole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.12,.18,8.5,8),new THREE.MeshStandardMaterial({color:0x28343b,metalness:.5}),420);
+ const lampHead=new THREE.InstancedMesh(new THREE.BoxGeometry(1.3,.22,.55),new THREE.MeshStandardMaterial({color:0xffe2a8,emissive:0xffc36a,emissiveIntensity:.9}),420);
+ const treeTrunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.22,.3,3.3,8),new THREE.MeshStandardMaterial({color:0x68472e}),180);
+ const treeCrowns=new THREE.InstancedMesh(new THREE.SphereGeometry(1,9,7),new THREE.MeshStandardMaterial({color:0x356846,roughness:1}),180);
+ let lampCount=0,treeCount=0;
+ for(let lane=-8;lane<=8;lane+=2)for(let block=-7;block<=7;block+=2){
+  const along=block*120+36,across=lane*120+((block+lane)%2?18:-18);
+  cityDummy.position.set(across,4.25,along);cityDummy.rotation.set(0,0,0);cityDummy.scale.set(1,1,1);cityDummy.updateMatrix();lampPole.setMatrixAt(lampCount,cityDummy.matrix);
+  cityDummy.position.set(across+1.1,8.4,along);cityDummy.scale.set(1,1,1);cityDummy.updateMatrix();lampHead.setMatrixAt(lampCount,cityDummy.matrix);lampCount++;
+  if((block+lane)%3===0&&treeCount<180){
+   cityDummy.position.set(across+5,1.65,along+10);cityDummy.scale.set(1,1,1);cityDummy.updateMatrix();treeTrunks.setMatrixAt(treeCount,cityDummy.matrix);
+   cityDummy.position.set(across+5,4.2,along+10);cityDummy.scale.set(2.1,2.2,2.1);cityDummy.updateMatrix();treeCrowns.setMatrixAt(treeCount,cityDummy.matrix);treeCount++;
   }
  }
- towerMeshes.forEach(m=>{m.instanceMatrix.needsUpdate=true;cityGroup.add(m)});
- windowMeshes.forEach(m=>{m.instanceMatrix.needsUpdate=true;cityGroup.add(m)});
- // Repeated street lamps are instanced to keep the large city light on mobile GPUs.
- const poleGeo=new THREE.CylinderGeometry(.12,.2,9,7),headGeo=new THREE.BoxGeometry(1.6,.35,.7);
- const poleMesh=new THREE.InstancedMesh(poleGeo,new THREE.MeshStandardMaterial({color:0x26333d,metalness:.55}),520);
- const headMesh=new THREE.InstancedMesh(headGeo,new THREE.MeshStandardMaterial({color:0xffdfa0,emissive:0xffbd62,emissiveIntensity:1.3}),520);
- let lampCount=0;
- for(let lane=-1500;lane<=1500;lane+=200)for(let along=-1500;along<=1500;along+=200){
-  if(lampCount>=520)break;
-  towerDummy.position.set(lane+13,4.5,along+13);towerDummy.rotation.set(0,0,0);towerDummy.scale.set(1,1,1);towerDummy.updateMatrix();poleMesh.setMatrixAt(lampCount,towerDummy.matrix);
-  towerDummy.position.set(lane+13,9,along+13);towerDummy.scale.set(1,1,1);towerDummy.updateMatrix();headMesh.setMatrixAt(lampCount,towerDummy.matrix);lampCount++;
- }
- poleMesh.count=lampCount;headMesh.count=lampCount;poleMesh.instanceMatrix.needsUpdate=true;headMesh.instanceMatrix.needsUpdate=true;cityGroup.add(poleMesh,headMesh);
+ lampPole.count=lampCount;lampHead.count=lampCount;treeTrunks.count=treeCount;treeCrowns.count=treeCount;
+ lampPole.instanceMatrix.needsUpdate=true;lampHead.instanceMatrix.needsUpdate=true;treeTrunks.instanceMatrix.needsUpdate=true;treeCrowns.instanceMatrix.needsUpdate=true;
+ cityGroup.add(lampPole,lampHead,treeTrunks,treeCrowns);
+ // Distant skyline closes the horizon beyond the playable street grid.
+ const skyline=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x53616a,roughness:.9}),64);
+ for(let i=0;i<64;i++){const a=i/64*Math.PI*2,dist=1120+(i%4)*24,height=35+(i*37)%95;cityDummy.position.set(Math.cos(a)*dist,height/2,Math.sin(a)*dist);cityDummy.scale.set(25+(i%5)*6,height,25+(i%3)*7);cityDummy.updateMatrix();skyline.setMatrixAt(i,cityDummy.matrix);}
+ skyline.instanceMatrix.needsUpdate=true;cityGroup.add(skyline);
  cityGroup.visible=false;scene.add(cityGroup);
  // Circuit-only scenery is isolated so city free roam never shows a random race track.
  trackGroup=new THREE.Group();
@@ -450,7 +499,7 @@ function init(){
  for(let i=0;i<8;i++){const t=i/8*TAU,p=pos(t,ROAD/2+15),mast=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,13,8),metalMast);pole.position.y=6.5;mast.add(pole);const lamp=new THREE.Mesh(new THREE.BoxGeometry(2.8,.35,.8),new THREE.MeshStandardMaterial({color:0xdce7f0,emissive:0x26313b}));lamp.position.set(0,13,0);mast.add(lamp);mast.position.set(p.x,0,p.z);trackGroup.add(mast)}
  // A mysterious portal appears at a random point along the road in free-roam mode.
  portalTarget=Object.keys(TRACKS).filter(id=>id!=='final'&&id!==currentTrack&&!unlockedTracks.includes(id)&&!Number(trackRecords[id]));
- if(portalTarget.length){portalTarget=portalTarget[Math.floor(Math.random()*portalTarget.length)];portalAngle=Math.random()*TAU;if(localStorage.getItem('sfrArrivalAngle')!==null){portalPosition=pos(portalAngle,0);}else{const portalLane=(Math.floor(Math.random()*27)-13)*100;const portalAlong=(Math.floor(Math.random()*27)-13)*100;portalPosition=Math.random()<.5?{x:portalLane,z:portalAlong}:{x:portalAlong,z:portalLane};}
+ if(portalTarget.length){portalTarget=portalTarget[Math.floor(Math.random()*portalTarget.length)];portalAngle=Math.random()*TAU;if(localStorage.getItem('sfrArrivalAngle')!==null){portalPosition=pos(portalAngle,0);}else{const portalLane=(Math.floor(Math.random()*15)-7)*120;const portalAlong=(Math.floor(Math.random()*15)-7)*120;portalPosition=Math.random()<.5?{x:portalLane,z:portalAlong}:{x:portalAlong,z:portalLane};}
   portalGroup=new THREE.Group();
   const ring=new THREE.Mesh(new THREE.TorusGeometry(4.2,.42,16,64),new THREE.MeshStandardMaterial({color:0x55eaff,emissive:0x087caa,emissiveIntensity:2.1,metalness:.35,roughness:.2}));
   ring.rotation.y=Math.PI/2;portalGroup.add(ring);
@@ -565,7 +614,7 @@ function animate(){
  if(freeRoam&&portalGroup){portalGroup.rotation.y+=dt*.65;portalGroup.children[0].rotation.z+=dt*.9;const pp=freeRoam?{x:freeX,z:freeZ}:pos(angle,lateral);if(Math.hypot(pp.x-portalPosition.x,pp.z-portalPosition.z)<6.2){localStorage.setItem('sfrTrack',portalTarget);localStorage.setItem('sfrArrivalAngle',String(portalAngle));localStorage.setItem('sfrFreeRoam','1');location.reload();}}
  const throttle=Number(!!(keys.ArrowUp||keys.KeyW)),brake=Number(!!(keys.ArrowDown||keys.KeyS)),left=Number(!!(keys.ArrowLeft||keys.KeyA)),right=Number(!!(keys.ArrowRight||keys.KeyD)),hand=!!keys.Space,boost=currentTrack!=='final'&&!!(keys.ShiftLeft||keys.ShiftRight)&&nitro>0;
  let steerInput=right-left;
- if(!freeRoam&&localStorage.getItem('sfrAutoSteer')==='1'){
+ if(!freeRoam&&assistedSteering&&!servicing){
   const assist=THREE.MathUtils.clamp(-lateral*.24-lateralVelocity*.085,-.72,.72);
   steerInput=THREE.MathUtils.clamp(steerInput+assist,-1,1);
  }
@@ -580,8 +629,8 @@ function animate(){
  speed-=((.20+speed*.012)+(hand?5.5:0)+(offTrack?2.8:0))*dt;
  speed=Math.max(0,Math.min(boost?138:108,speed));if(currentTrack==='final')nitro=0;if(nitroLight)nitroLight.intensity=boost&&throttle?8:0;$('nitroValue').textContent=currentTrack==='final'?'OFF':Math.round(nitro)+'%';$('nitroFill').style.width=(currentTrack==='final'?0:nitro)+'%';
  let yaw=0;
- if(freeRoam){const turnRate=1.65*Math.min(1,Math.max(.28,speed/28));freeHeading+=steerInput*turnRate*dt;const nx=freeX-Math.sin(freeHeading)*speed*dt,nz=freeZ-Math.cos(freeHeading)*speed*dt;const cx=Math.floor(nx/100),cz=Math.floor(nz/100);let blocked=false;for(let gx=cx-1;gx<=cx+1&&!blocked;gx++)for(let gz=cz-1;gz<=cz+1&&!blocked;gz++){const buildings=cityBlocks.get(gx+','+gz)||[];for(const b of buildings){if(Math.abs(nx-b.x)<b.w*.5+1.4&&Math.abs(nz-b.z)<b.d*.5+1.4){blocked=true;break;}}}if(!blocked){freeX=Math.max(-1580,Math.min(1580,nx));freeZ=Math.max(-1580,Math.min(1580,nz));}else speed*=Math.pow(.06,dt);lateral=0;lateralVelocity=0;angle+=speed/Math.max(metricAt(angle),1)*dt;}
- else{const lateralAccel=steerInput*(10+speed*.42)*grip;lateralVelocity+=lateralAccel*dt;lateralVelocity*=Math.exp(-(offTrack?1.1:2.2)*dt);lateral+=lateralVelocity*dt;lateral=Math.max(-ROAD*.96,Math.min(ROAD*.96,lateral));yaw=steerInput*Math.min(.68,speed*.009)*grip-lateralVelocity*.018;}
+ if(freeRoam){const turnRate=1.65*Math.min(1,Math.max(.28,speed/28));freeHeading+=steerInput*turnRate*dt;const nx=freeX-Math.sin(freeHeading)*speed*dt,nz=freeZ-Math.cos(freeHeading)*speed*dt;const cx=Math.floor(nx/120),cz=Math.floor(nz/120);let blocked=false;for(let gx=cx-1;gx<=cx+1&&!blocked;gx++)for(let gz=cz-1;gz<=cz+1&&!blocked;gz++){const buildings=cityBlocks.get(gx+','+gz)||[];for(const b of buildings){if(Math.abs(nx-b.x)<b.w*.5+1.4&&Math.abs(nz-b.z)<b.d*.5+1.4){blocked=true;break;}}}if(!blocked){freeX=Math.max(-950,Math.min(950,nx));freeZ=Math.max(-950,Math.min(950,nz));}else speed*=Math.pow(.06,dt);lateral=0;lateralVelocity=0;angle+=speed/Math.max(metricAt(angle),1)*dt;}
+ else{const lateralAccel=steerInput*(10+speed*.42)*grip;lateralVelocity+=lateralAccel*dt;lateralVelocity*=Math.exp(-(offTrack?1.5:(steerInput===0?4.2:2.5))*dt);lateral+=lateralVelocity*dt;lateral=Math.max(-ROAD*.96,Math.min(ROAD*.96,lateral));yaw=steerInput*Math.min(.68,speed*.009)*grip;}
  angle+=(speed*Math.max(.35,Math.cos(Math.atan2(lateralVelocity,Math.max(speed,1)))*.98)/Math.max(metric,1))*dt;
  player.userData.roll+=(-steerInput*cornering*.16-player.userData.roll)*Math.min(1,dt*5);
  updateCar(player,angle,lateral,yaw);
@@ -727,8 +776,8 @@ function openLibrary(kind){
 }
 $('mapButton').onclick=()=>openLibrary('map');$('trophyButton').onclick=()=>openLibrary('trophies');$('rulesButton').onclick=()=>openLibrary('rules');$('closeLibrary').onclick=()=>$('library').style.display='none';$('soundToggle').onclick=()=>{soundEnabled=!soundEnabled;$('soundToggle').textContent='SOUND: '+(soundEnabled?'ON':'OFF');if(soundEnabled)initAudio();if(audioCtx)audioCtx.masterGain.gain.setTargetAtTime(soundEnabled ? .55 : 0,audioCtx.currentTime,.04)};$('again').onclick=()=>{stopVictoryMusic();result.style.display='none';overlay.style.display='grid';$('lights').querySelectorAll('.light').forEach(l=>l.classList.remove('on'))};
 $('difficulty').onchange=()=>{$('careerInfo').textContent='AI difficulty: '+$('difficulty').selectedOptions[0].text+'. Applies to the next race.'};
- $('autoSteer').checked=localStorage.getItem('sfrAutoSteer')==='1';
- $('autoSteer').onchange=()=>{localStorage.setItem('sfrAutoSteer',$('autoSteer').checked?'1':'0');$('careerInfo').textContent=$('autoSteer').checked?'Assisted steering enabled. Manual steering remains available.':'Assisted steering disabled.'};$('mode').onchange=()=>{$('careerInfo').textContent=$('mode').value==='free'?'Explore the open road. Find a glowing random portal, visit its circuit for 60 seconds to unlock it.':$('mode').value==='career'?`Career progress: ${careerWins} wins · ${careerPoints} points. Results are saved in this browser.`:'Jump straight into a race and fight for the win.'};
+ $('autoSteer').checked=localStorage.getItem('sfrAutoSteer')==='1';assistedSteering=$('autoSteer').checked;
+ $('autoSteer').onchange=()=>{assistedSteering=$('autoSteer').checked;localStorage.setItem('sfrAutoSteer',assistedSteering?'1':'0');$('careerInfo').textContent=assistedSteering?'Assisted steering enabled. Manual steering remains available.':'Assisted steering disabled. Steering assist is now fully off.'};$('mode').onchange=()=>{$('careerInfo').textContent=$('mode').value==='free'?'Explore the open road. Find a glowing random portal, visit its circuit for 60 seconds to unlock it.':$('mode').value==='career'?`Career progress: ${careerWins} wins · ${careerPoints} points. Results are saved in this browser.`:'Jump straight into a race and fight for the win.'};
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys[e.code]=false);
 // Multi-touch: track pointer IDs independently, so releasing one finger never releases another button.
 const touchPointers=new Map();
