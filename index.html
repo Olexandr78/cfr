@@ -376,7 +376,7 @@ function init(){
  const shellColors=[0x596873,0x707a7c,0x505d67,0x8a8173];
  const shellMeshes=shellColors.map(c=>new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:c,roughness:.78,metalness:.12}),520));
  const windowColors=[0x24485a,0x3c5969,0x716c5b,0x355064];
- const windowMeshes=windowColors.map(c=>new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.22,roughness:.42}),18000));
+ const windowMeshes=windowColors.map(c=>new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.22,roughness:.42}),30000));
  const roofMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x30383b,roughness:.9}),520);
  const signMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x38a9bb,emissive:0x125260,emissiveIntensity:.8}),240);
  let shellCount=[0,0,0,0],windowCount=[0,0,0,0],roofCount=0,signCount=0;
@@ -516,7 +516,7 @@ function init(){
   const fascia=new THREE.Mesh(new THREE.BoxGeometry(8.7,.55,.22),pitBayMats[bay%pitBayMats.length]);fascia.position.set(0,4.55,-4.42);garage.add(fascia);
   garage.position.set(p.x,0,p.z+0);garage.position.add(new THREE.Vector3((pos(t,pitLaneOffset+19).x-p.x),0,(pos(t,pitLaneOffset+19).z-p.z)));garage.rotation.y=heading;trackGroup.add(garage);
  }
- const pitStopPosition=pos(4.79,pitLaneOffset); 
+ pitStopPosition=pos(4.79,pitLaneOffset); 
  const pitBoard=new THREE.Group(),boardPost=new THREE.Mesh(new THREE.BoxGeometry(.45,5,.45),new THREE.MeshStandardMaterial({color:0x303941,metalness:.4}));boardPost.position.y=2.5;pitBoard.add(boardPost);
  const boardFace=new THREE.Mesh(new THREE.BoxGeometry(5.5,2.1,.3),new THREE.MeshStandardMaterial({color:0x132a3a,emissive:0x07131c}));boardFace.position.set(0,4.2,0);pitBoard.add(boardFace);
  const boardStripe=new THREE.Mesh(new THREE.BoxGeometry(5.1,.22,.36),new THREE.MeshBasicMaterial({color:0xff3d58}));boardStripe.position.set(0,4.85,0);pitBoard.add(boardStripe);
@@ -795,7 +795,7 @@ function openLibrary(kind){
    const unlocked=unlockedTracks.includes(id),visited=!!trackRecords[id],record=trackRecords[id]?fmt(trackRecords[id]):'No record';
    const card=document.createElement('div');card.className='albumCard';
    const sketch=document.createElement('div');sketch.className='trackSketch';
-   const pts=[];for(let k=0;k<=48;k++){const a=k/48*Math.PI*2;const wobble=1+.16*Math.sin(a*(2+i%4)+i*.7)+.07*Math.cos(a*(3+i%3));pts.push((50+39*Math.cos(a)*wobble).toFixed(1)+','+(27+22*Math.sin(a)*wobble).toFixed(1));}
+   const pts=[],[sx2,sx3,sx4,sz2,sz3,sz4]=t.shape;for(let k=0;k<=96;k++){const a=k/96*Math.PI*2;const px=t.a*(Math.cos(a)+sx2*Math.cos(2*a)+sx3*Math.sin(3*a)+sx4*Math.cos(4*a));const pz=t.b*(Math.sin(a)+sz2*Math.sin(2*a)+sz3*Math.cos(3*a)+sz4*Math.sin(4*a));pts.push((50+42*px/Math.max(t.a*1.55,t.b*1.55)).toFixed(1)+','+(27+23*pz/Math.max(t.a*1.55,t.b*1.55)).toFixed(1));}
    sketch.innerHTML='<svg viewBox="0 0 100 54" width="100%" height="52" aria-label="Circuit outline"><polyline points="'+pts.join(' ')+'" fill="none" stroke="'+(unlocked?'#ff5369':'#708394')+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
    if(!unlocked){const lock=document.createElement('span');lock.textContent='🔒';lock.style.position='absolute';lock.style.margin='-42px 0 0 8px';sketch.append(lock);}
    const title=document.createElement('strong');title.textContent=t.name;
