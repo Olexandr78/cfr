@@ -45,6 +45,208 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
 .menuExtra{display:flex;gap:8px;flex-wrap:wrap}.menuExtra button{flex:1}
 #musicFile{max-width:100%;font-size:12px;color:#a9bfd0}
 .robotAvatar{width:66px;height:66px;border-radius:18px;background:linear-gradient(145deg,#1b4762,#102235);border:2px solid #61d9ff;display:inline-grid;place-items:center;font-size:38px;box-shadow:0 0 22px #42cfff55;margin:8px}#profileBox{display:grid;grid-template-columns:1fr 90px;gap:8px;margin:10px 0;padding:10px;background:#091725;border:1px solid #ffffff22;border-radius:12px}#profileBox input,#profileBox select{min-width:0;background:#172c3e;color:#fff;border:1px solid #ffffff35;border-radius:8px;padding:10px}#profileBox .buttonLike{display:inline-block;text-align:center;background:#172c3e;color:#dce8f3;border:1px solid #ffffff35;border-radius:8px;padding:10px;cursor:pointer;font-size:11px;font-weight:800}#podium{display:flex;align-items:end;justify-content:center;gap:7px;height:118px;margin:12px auto 5px;max-width:300px}#podium>div{width:30%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;border-radius:8px 8px 0 0;padding:7px 3px 4px;font-size:11px;font-weight:900}#podium .p1{height:100%;background:linear-gradient(#ffd95b,#9a6816);color:#231800}#podium .p2{height:76%;background:linear-gradient(#d8e4ef,#657889);color:#101a22}#podium .p3{height:62%;background:linear-gradient(#dc9863,#784322);color:#211006}#podium b{font-size:24px}#podium small{font-size:10px;text-align:center;overflow-wrap:anywhere}#profileHint{grid-column:1/-1;color:#9db2c8;font-size:10px}#cloudBox{grid-column:1/-1;margin-top:8px;padding:12px;border:1px solid #48b9df55;border-radius:10px;background:#0b2030}#cloudBox input{width:100%;min-width:0;margin:5px 0;background:#172c3e;color:#fff;border:1px solid #ffffff35;border-radius:8px;padding:10px}#cloudActions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}#cloudActions button{flex:1;font-size:11px;padding:10px 8px}#cloudStatus{display:block;color:#9db2c8;font-size:11px;line-height:1.45;margin-top:8px}
+
+/* SFR GARAGE MENU — refreshed responsive racing-paddock layout */
+#overlay{
+ background:
+  radial-gradient(ellipse at 12% 12%,#1d4960a8 0,transparent 42%),
+  radial-gradient(ellipse at 88% 82%,#651c2ba8 0,transparent 38%),
+  linear-gradient(135deg,#030912f5,#071827f5 55%,#160e19f5);
+ backdrop-filter:blur(12px);
+}
+#menu{
+ width:min(780px,100%);
+ max-width:780px;
+ padding:clamp(18px,3.5vw,34px);
+ border:1px solid #8ba9c833;
+ border-radius:26px;
+ background:linear-gradient(145deg,#102538f5,#091522f7 68%,#111923f5);
+ box-shadow:0 28px 100px #000b, inset 0 1px #ffffff12;
+ position:relative;
+ overflow:hidden;
+}
+#menu:before{
+ content:"SFR  /  MOTORSPORT";
+ display:inline-flex;
+ align-items:center;
+ gap:9px;
+ color:#ff6578;
+ font-size:10px;
+ font-weight:950;
+ letter-spacing:3px;
+ margin-bottom:15px;
+}
+#menu:after{
+ content:"";
+ position:absolute;
+ top:0;left:0;right:0;height:3px;
+ background:linear-gradient(90deg,#ff304e 0%,#ff304e 28%,#35d9ff 28%,#35d9ff 58%,transparent 100%);
+}
+#menu h1{
+ font-size:clamp(36px,7vw,64px);
+ letter-spacing:-2px;
+ line-height:.88;
+ margin:0 0 12px;
+ text-shadow:0 8px 35px #0008;
+}
+#menu h1 span{color:#ff4059;text-shadow:0 0 26px #ff304e55}
+#menu .sub{
+ color:#a9bfd1;
+ font-size:13px;
+ letter-spacing:.25px;
+ margin:0 0 24px;
+}
+#menu>.row:first-of-type{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;
+ margin:0 0 14px;
+ padding:16px;
+ border:1px solid #8fb8d01c;
+ border-radius:17px;
+ background:linear-gradient(120deg,#ffffff08,#ffffff03);
+}
+#menu>.row:first-of-type select{
+ min-width:0;width:100%;height:48px;
+ border:1px solid #8fb8d02d;
+ border-radius:11px;
+ background-color:#142b3d;
+ padding:0 13px;
+ font-size:13px;
+ box-shadow:inset 0 1px #ffffff08;
+}
+#trackSelect{grid-column:1/-1}
+#menu select:focus,#menu input:focus{
+ outline:2px solid #35c9f4;
+ outline-offset:2px;
+ border-color:#35c9f4;
+}
+#careerInfo{
+ margin:0 0 14px;
+ padding:12px 14px;
+ border-left:3px solid #ff4059;
+ border-radius:0 10px 10px 0;
+ background:#ff40590d;
+ color:#c1d2df;
+ font-size:12px;
+}
+.menuExtra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.menuExtra button{
+ min-width:0;
+ padding:12px 8px;
+ border-radius:11px;
+ background:#132a3b;
+ border:1px solid #8db6d02a;
+ color:#d8e9f5;
+ font-size:11px;
+ letter-spacing:.25px;
+}
+#profileBox{
+ grid-template-columns:minmax(0,1fr) minmax(130px,.65fr);
+ gap:10px;
+ padding:15px;
+ margin:0 0 12px;
+ border:1px solid #8fb8d022;
+ border-radius:16px;
+ background:#071522b8;
+}
+#profileBox:before{
+ content:"DRIVER PROFILE";
+ grid-column:1/-1;
+ color:#7f9bb1;
+ font-size:10px;
+ font-weight:900;
+ letter-spacing:2px;
+}
+#profileBox input,#profileBox select{
+ width:100%;min-width:0;height:43px;
+ border-radius:10px;
+}
+#profileHint{font-size:11px;color:#8fa9bd}
+#profileBox .row{margin:4px 0 0}
+#profileBox .row button,#profileBox .buttonLike{
+ flex:1;
+ border-radius:9px;
+ font-size:11px;
+}
+#cloudBox{
+ margin-top:4px;
+ padding:15px;
+ border:1px solid #39bde34a;
+ border-radius:14px;
+ background:linear-gradient(135deg,#0b2638,#0a1a29);
+}
+#cloudBox>b{display:block;font-size:12px;letter-spacing:1px;color:#83e5ff;margin-bottom:8px}
+#cloudBox input{height:42px;border-radius:9px}
+#cloudActions button{
+ min-height:39px;
+ border-radius:9px;
+ background:#17384d;
+ border-color:#4b819b55;
+}
+#cloudActions button:first-child{background:#16465b}
+#cloudStatus{font-size:11px}
+#menu> .row:has(#musicFile){
+ margin:12px 0;
+ padding:12px 14px;
+ border:1px solid #ffffff18;
+ border-radius:12px;
+ background:#ffffff06;
+}
+#musicFile{margin-top:7px}
+#menu>div[style*="ONLINE FREE DRIVE"]{
+ margin:14px 0!important;
+ padding:15px!important;
+ border:1px solid #46c8ed42!important;
+ border-radius:16px!important;
+ background:linear-gradient(120deg,#0b2939,#0b1a29)!important;
+}
+#menu>div[style*="ONLINE FREE DRIVE"]>b{color:#8ce8ff;font-size:12px;letter-spacing:1px}
+#menu>div[style*="ONLINE FREE DRIVE"] .row{margin:10px 0 4px}
+#menu button{
+ transition:transform .16s ease,filter .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+#menu button:hover{
+ filter:brightness(1.14);
+ border-color:#72dfff88;
+ box-shadow:0 5px 18px #0004;
+}
+#menu button:active{transform:translateY(1px) scale(.985)}
+#start{
+ width:100%;
+ min-height:58px;
+ margin-top:4px;
+ border-radius:14px;
+ background:linear-gradient(100deg,#ff304e,#d91d3e);
+ border:1px solid #ff7183;
+ box-shadow:0 9px 30px #ed294444,inset 0 1px #ffffff35;
+ font-size:16px;
+ font-weight:950;
+ letter-spacing:1.4px;
+}
+#start:after{content:"  🏁"}
+#menu>p:last-child{margin-top:17px!important;color:#718ba1!important;letter-spacing:.5px}
+@media(max-width:560px){
+ #overlay{padding:12px 10px max(18px,env(safe-area-inset-bottom))}
+ #menu{padding:20px 15px;border-radius:20px}
+ #menu h1{font-size:clamp(34px,10vw,48px)}
+ #menu>.row:first-of-type{padding:11px;gap:8px}
+ #menu>.row:first-of-type select{height:45px;font-size:12px;padding:0 9px}
+ .menuExtra{grid-template-columns:1fr 1fr}
+ .menuExtra button:last-child{grid-column:1/-1}
+ #profileBox{grid-template-columns:minmax(0,1fr) minmax(112px,.8fr);padding:12px}
+ #cloudActions{display:grid;grid-template-columns:1fr 1fr}
+ #cloudActions button{font-size:10px}
+ #menu>div[style*="ONLINE FREE DRIVE"] .row{gap:6px}
+ #menu>div[style*="ONLINE FREE DRIVE"] .row button{padding:10px 8px;font-size:11px}
+}
+@media(max-width:360px){
+ #menu>.row:first-of-type{grid-template-columns:1fr}
+ #trackSelect{grid-column:auto}
+ #profileBox{grid-template-columns:1fr}
+ #profileBox:before,#profileHint,#cloudBox{grid-column:1}
+}
+
 </style>
 </head>
 <body>
