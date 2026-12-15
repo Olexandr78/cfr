@@ -244,6 +244,46 @@ select{flex:1;min-width:130px}#careerInfo{font-size:13px;color:#b8c9d8;line-heig
  #menu>div[style*="ONLINE FREE DRIVE"] .row{gap:6px}
  #menu>div[style*="ONLINE FREE DRIVE"] .row button{padding:10px 8px;font-size:11px}
 }
+
+/* LANDSCAPE TABLET COCKPIT — larger touch targets and a HUD that avoids overlaps. */
+@media (pointer:coarse) and (min-width:801px) and (orientation:landscape){
+ #touch{display:flex;bottom:max(24px,env(safe-area-inset-bottom));padding:0 26px;align-items:flex-end}
+ #touch .pad{gap:14px;align-items:flex-end}
+ #touch .touchbtn{width:88px;height:88px;min-width:88px;border-radius:24px;font-size:31px;border:2px solid #c8e5f4aa;background:linear-gradient(145deg,#132b40f2,#071522f5);box-shadow:0 8px 24px #0008,inset 0 1px #ffffff22}
+ #touch .touchbtn.pressed{background:linear-gradient(145deg,#ff5268,#b91836);box-shadow:0 0 24px #ff304e88}
+ #touch .nitroTouch{width:76px;height:76px;min-width:76px;font-size:23px;border-radius:50%;background:linear-gradient(145deg,#087d9b,#06405a)}
+ #top{top:max(16px,env(safe-area-inset-top));left:20px;right:20px;gap:14px}
+ #top .panel{padding:13px 17px;border-radius:16px}
+ #stats{gap:20px}
+ .stat b{font-size:25px}
+ .stat small,.stat .unit{font-size:12px}
+ #raceInfo{top:104px;left:20px;gap:12px}
+ #raceInfo .panel{font-size:13px;padding:12px 16px;border-radius:14px}
+ #position{font-size:22px}
+ #lights{top:104px;padding:14px 22px;gap:12px}
+ .light{width:21px;height:21px}
+ #telemetry{top:104px;right:20px;gap:10px}
+ #telemetry .panel{font-size:12px;padding:12px 15px}
+ #raceTools{top:180px;right:20px;gap:12px}
+ #miniMap{width:190px;height:145px;border-radius:16px}
+ #nitroPanel{width:150px;padding:12px;font-size:12px;border-radius:14px}
+ #nitroBar{height:9px}
+ #pauseButton{font-size:12px;padding:8px 12px}
+ #raceProgress{bottom:12px;width:min(420px,34vw);height:7px}
+ #message{top:30%;font-size:clamp(32px,4vw,58px)}
+ #pitStopButton,#portalHint{bottom:132px;font-size:14px;padding:12px 20px}
+ #gear{font-size:38px}
+}
+@media (pointer:coarse) and (min-width:801px) and (orientation:portrait){
+ #touch{padding:0 16px;bottom:max(18px,env(safe-area-inset-bottom))}
+ #touch .touchbtn{width:76px;height:76px;min-width:76px;font-size:27px}
+ #touch .nitroTouch{width:66px;height:66px;min-width:66px}
+ #miniMap{width:132px;height:100px}
+ #raceTools{top:156px}
+ #raceInfo{top:76px}
+ #lights{top:76px}
+ #telemetry{top:76px}
+}
 @media(max-width:360px){
  #menu>.row:first-of-type{grid-template-columns:1fr}
  #trackSelect{grid-column:auto}
@@ -457,13 +497,13 @@ function init(){
  trackGroup=new THREE.Group();
  // Asphalt ribbon follows the selected circuit centreline.
  const verts=[],inds=[];const n=720;
- for(let i=0;i<=n;i++){let t=i/n*TAU;for(let side of [-1,1]){const p=pos(t,side*ROAD/2);verts.push(p.x,.02,p.z)}}
+ for(let i=0;i<=n;i++){let t=i/n*TAU;for(let side of [-1,1]){const p=pos(t,side*ROAD/2);verts.push(p.x,.20,p.z)}}
  for(let i=0;i<n;i++){let k=i*2;inds.push(k,k+1,k+2,k+1,k+3,k+2)}
  let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(inds);g.computeVertexNormals();
  let road=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x242a30,roughness:.96,metalness:0,side:THREE.DoubleSide}));road.receiveShadow=true;trackGroup.add(road);
  // kerbs, barriers, dashed centre markers
  for(let t=0;t<TAU;t+=.035){
-  for(let side of [-1,1]){const p=pos(t,side*(ROAD/2+1));let curb=new THREE.Mesh(new THREE.BoxGeometry(1.2,.18,1.1),new THREE.MeshStandardMaterial({color:Math.floor(t/.035)%2?0xffffff:0xe52c40}));curb.position.set(p.x,.12,p.z);curb.rotation.y=tangent(t);trackGroup.add(curb)}
+  for(let side of [-1,1]){const p=pos(t,side*(ROAD/2+1));let curb=new THREE.Mesh(new THREE.BoxGeometry(1.2,.18,1.1),new THREE.MeshStandardMaterial({color:Math.floor(t/.035)%2?0xffffff:0xe52c40}));curb.position.set(p.x,.28,p.z);curb.rotation.y=tangent(t);trackGroup.add(curb)}
  }
  // Vegetation is kept away from run-off and sight lines.
  const treeTrunk=new THREE.MeshStandardMaterial({color:0x725036}),treeLeaf=new THREE.MeshStandardMaterial({color:0x1e6037});
@@ -472,7 +512,7 @@ function init(){
  const metalMast=new THREE.MeshStandardMaterial({color:0x56616a,metalness:.65,roughness:.35});
  const dashGeo=new THREE.BoxGeometry(.22,.035,3.2),dashMat=new THREE.MeshStandardMaterial({color:0xe6e8e6,roughness:.8});
  const dashes=new THREE.InstancedMesh(dashGeo,dashMat,180),dummy=new THREE.Object3D();
- for(let i=0;i<180;i++){const t=i/180*TAU,p=pos(t);dummy.position.set(p.x,.055,p.z);dummy.rotation.set(0,tangent(t),0);dummy.updateMatrix();dashes.setMatrixAt(i,dummy.matrix)}trackGroup.add(dashes);
+ for(let i=0;i<180;i++){const t=i/180*TAU,p=pos(t);dummy.position.set(p.x,.255,p.z);dummy.rotation.set(0,tangent(t),0);dummy.updateMatrix();dashes.setMatrixAt(i,dummy.matrix)}trackGroup.add(dashes);
  // Run-off strips use venue-specific surfaces: gravel/sand for desert rounds, concrete for street tracks.
  const urbanVenue=['monaco','baku','singapore','miami','vegas','madrid'].includes(currentTrack);
  const desertVenue=['bahrain','jeddah','yas','lusail'].includes(currentTrack);
@@ -497,19 +537,19 @@ function init(){
  const pitLaneOffset=ROAD/2+5.5,pitStart=4.05,pitEnd=5.42,pitSegments=84,pitVerts=[],pitIndices=[];
  for(let i=0;i<=pitSegments;i++){
   const t=pitStart+(pitEnd-pitStart)*i/pitSegments;
-  for(const side of [-1,1]){const p=pos(t,pitLaneOffset+side*4.2);pitVerts.push(p.x,.055,p.z);}
+  for(const side of [-1,1]){const p=pos(t,pitLaneOffset+side*4.2);pitVerts.push(p.x,.20,p.z);}
  }
  for(let i=0;i<pitSegments;i++){const k=i*2;pitIndices.push(k,k+1,k+2,k+1,k+3,k+2);}
  const pitGeo=new THREE.BufferGeometry();pitGeo.setAttribute('position',new THREE.Float32BufferAttribute(pitVerts,3));pitGeo.setIndex(pitIndices);pitGeo.computeVertexNormals();
  const pitRoad=new THREE.Mesh(pitGeo,new THREE.MeshStandardMaterial({color:0x252b31,roughness:.96,side:THREE.DoubleSide}));trackGroup.add(pitRoad);
  const pitEdgeMat=new THREE.MeshBasicMaterial({color:0xf4f4ed}),pitEdgeGeo=new THREE.BoxGeometry(.22,.06,1.6),pitEdges=new THREE.InstancedMesh(pitEdgeGeo,pitEdgeMat,180),pitDummy=new THREE.Object3D();let pitEdgeCount=0;
- for(let i=0;i<90;i++){const t=pitStart+(pitEnd-pitStart)*i/89;for(const side of [-1,1]){const p=pos(t,pitLaneOffset+side*4.2);pitDummy.position.set(p.x,.09,p.z);pitDummy.rotation.set(0,tangent(t),0);pitDummy.updateMatrix();pitEdges.setMatrixAt(pitEdgeCount++,pitDummy.matrix);}}
+ for(let i=0;i<90;i++){const t=pitStart+(pitEnd-pitStart)*i/89;for(const side of [-1,1]){const p=pos(t,pitLaneOffset+side*4.2);pitDummy.position.set(p.x,.255,p.z);pitDummy.rotation.set(0,tangent(t),0);pitDummy.updateMatrix();pitEdges.setMatrixAt(pitEdgeCount++,pitDummy.matrix);}}
  pitEdges.count=pitEdgeCount;pitEdges.instanceMatrix.needsUpdate=true;trackGroup.add(pitEdges);
  const pitBayMats=[0xff354f,0x25bde4,0xffc947,0x9270ff].map(c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.16}));
  for(let bay=0;bay<8;bay++){
   const t=4.28+bay*.145,p=pos(t,pitLaneOffset),heading=tangent(t);
-  const boxMark=new THREE.Mesh(new THREE.BoxGeometry(5.6,.055,7.1),new THREE.MeshBasicMaterial({color:0xe7e9e8}));boxMark.position.set(p.x,.105,p.z);boxMark.rotation.y=heading;trackGroup.add(boxMark);
-  const stopLine=new THREE.Mesh(new THREE.BoxGeometry(.24,.075,5.7),new THREE.MeshBasicMaterial({color:0xffd24c}));stopLine.position.set(p.x,.15,p.z);stopLine.rotation.y=heading;trackGroup.add(stopLine);
+  const boxMark=new THREE.Mesh(new THREE.BoxGeometry(5.6,.055,7.1),new THREE.MeshBasicMaterial({color:0xe7e9e8}));boxMark.position.set(p.x,.255,p.z);boxMark.rotation.y=heading;trackGroup.add(boxMark);
+  const stopLine=new THREE.Mesh(new THREE.BoxGeometry(.24,.075,5.7),new THREE.MeshBasicMaterial({color:0xffd24c}));stopLine.position.set(p.x,.30,p.z);stopLine.rotation.y=heading;trackGroup.add(stopLine);
   const garage=new THREE.Group(),shell=new THREE.Mesh(new THREE.BoxGeometry(9.5,5.5,8.5),new THREE.MeshStandardMaterial({color:0x8e989d,roughness:.78}));shell.position.y=2.75;garage.add(shell);
   const roof=new THREE.Mesh(new THREE.BoxGeometry(10.2,.65,9.2),new THREE.MeshStandardMaterial({color:0x29343c,metalness:.22,roughness:.6}));roof.position.y=5.7;garage.add(roof);
   const door=new THREE.Mesh(new THREE.BoxGeometry(7.4,3.6,.16),new THREE.MeshStandardMaterial({color:0x172c3b,metalness:.2,roughness:.4}));door.position.set(0,2.05,-4.32);garage.add(door);
@@ -523,7 +563,7 @@ function init(){
  const boardPos=pos(4.79,pitLaneOffset+29);pitBoard.position.set(boardPos.x,0,boardPos.z);pitBoard.rotation.y=tangent(4.79);trackGroup.add(pitBoard);
  // A broad apron and entry/exit chevrons make the pit route readable at speed.
  for(const t of [pitStart+.08,pitEnd-.08]){
-  const p=pos(t,pitLaneOffset),arrow=new THREE.Mesh(new THREE.ConeGeometry(1.1,2.6,3),new THREE.MeshBasicMaterial({color:0xffd34e}));arrow.rotation.x=Math.PI/2;arrow.rotation.z=tangent(t);arrow.position.set(p.x,.22,p.z);trackGroup.add(arrow);
+  const p=pos(t,pitLaneOffset),arrow=new THREE.Mesh(new THREE.ConeGeometry(1.1,2.6,3),new THREE.MeshBasicMaterial({color:0xffd34e}));arrow.rotation.x=Math.PI/2;arrow.rotation.z=tangent(t);arrow.position.set(p.x,.34,p.z);trackGroup.add(arrow);
  }
  // Trackside floodlight masts.
  for(let i=0;i<8;i++){const t=i/8*TAU,p=pos(t,ROAD/2+15),mast=new THREE.Group();const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,13,8),metalMast);pole.position.y=6.5;mast.add(pole);const lamp=new THREE.Mesh(new THREE.BoxGeometry(2.8,.35,.8),new THREE.MeshStandardMaterial({color:0xdce7f0,emissive:0x26313b}));lamp.position.set(0,13,0);mast.add(lamp);mast.position.set(p.x,0,p.z);trackGroup.add(mast)}
@@ -603,7 +643,7 @@ function tangent(t){const d=derivative(t);return Math.atan2(-d.x,-d.z)}
 function pos(t,offset=0){const p=centerPos(t),d=derivative(t),l=Math.hypot(d.x,d.z)||1;return {x:p.x+offset*d.z/l,z:p.z-offset*d.x/l}}
 function projectTrack(x,z,reference){let bestT=reference,bestD=Infinity;for(let i=-40;i<=40;i++){const t=reference+i*.0125,p=centerPos(t),dx=x-p.x,dz=z-p.z,d=dx*dx+dz*dz;if(d<bestD){bestD=d;bestT=t;}}for(let i=-10;i<=10;i++){const t=bestT+i*.0015,p=centerPos(t),dx=x-p.x,dz=z-p.z,d=dx*dx+dz*dz;if(d<bestD){bestD=d;bestT=t;}}const p=centerPos(bestT),v=derivative(bestT),len=Math.hypot(v.x,v.z)||1,dx=x-p.x,dz=z-p.z;return {t:bestT,lateral:(dx*v.z-dz*v.x)/len,distance:Math.sqrt(bestD)};}
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
-function updateCar(o,t,offset=0,yaw=0){if(o===player&&freeRoam){o.position.set(freeX,.025+Math.abs(o.userData.roll||0)*.08,freeZ);o.rotation.order='YXZ';o.rotation.y=freeHeading;o.rotation.z=o.userData.roll||0;if(o.userData.frontWheels)o.userData.frontWheels.forEach(w=>w.rotation.y=yaw*.8);return;}if(o===player){o.position.set(raceX,.025+Math.abs(o.userData.roll||0)*.08,raceZ);o.rotation.order='YXZ';o.rotation.y=raceHeading;o.rotation.z=o.userData.roll||0;if(o.userData.frontWheels)o.userData.frontWheels.forEach(w=>w.rotation.y=yaw*.8);return;}let p=pos(t,offset);o.position.set(p.x,.025+Math.abs(o.userData.roll||0)*.08,p.z);o.rotation.order='YXZ';o.rotation.y=tangent(t)+yaw;o.rotation.z=o.userData.roll||0;if(o.userData.frontWheels)o.userData.frontWheels.forEach(w=>w.rotation.y=yaw*.8)}
+function updateCar(o,t,offset=0,yaw=0){if(o===player&&freeRoam){o.position.set(freeX,.205+Math.abs(o.userData.roll||0)*.08,freeZ);o.rotation.order='YXZ';o.rotation.y=freeHeading;o.rotation.z=o.userData.roll||0;if(o.userData.frontWheels)o.userData.frontWheels.forEach(w=>w.rotation.y=yaw*.8);return;}if(o===player){o.position.set(raceX,.205+Math.abs(o.userData.roll||0)*.08,raceZ);o.rotation.order='YXZ';o.rotation.y=raceHeading;o.rotation.z=o.userData.roll||0;if(o.userData.frontWheels)o.userData.frontWheels.forEach(w=>w.rotation.y=yaw*.8);return;}let p=pos(t,offset);o.position.set(p.x,.205+Math.abs(o.userData.roll||0)*.08,p.z);o.rotation.order='YXZ';o.rotation.y=tangent(t)+yaw;o.rotation.z=o.userData.roll||0;if(o.userData.frontWheels)o.userData.frontWheels.forEach(w=>w.rotation.y=yaw*.8)}
 function initAudio(){
  const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(!AudioContextClass)return;
  if(!audioCtx){
